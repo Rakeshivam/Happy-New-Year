@@ -1,45 +1,27 @@
 'use strict';
-console.clear();
-
-// This is a prime example of what starts out as a simple project
-// and snowballs way beyond its intended size. It's a little clunky
-// reading/working on this single file, but here it is anyways :)
 
 const IS_MOBILE = window.innerWidth <= 640;
 const IS_DESKTOP = window.innerWidth > 800;
-const IS_HEADER = IS_DESKTOP && window.innerHeight < 300;
-// Detect high end devices. This will be a moving target.
 const IS_HIGH_END_DEVICE = (() => {
 	const hwConcurrency = navigator.hardwareConcurrency;
-	if (!hwConcurrency) {
-		return false;
-	}
-	// Large screens indicate a full size computer, which often have hyper threading these days.
-	// So a quad core desktop machine has 8 cores. We'll place a higher min threshold there.
+	if (!hwConcurrency) return false;
 	const minCount = window.innerWidth <= 1024 ? 4 : 8;
 	return hwConcurrency >= minCount;
 })();
-// Prevent canvases from getting too large on ridiculous screen sizes.
-// 8K - can restrict this if needed
 const MAX_WIDTH = 7680;
 const MAX_HEIGHT = 4320;
-const GRAVITY = 0.9; // Acceleration in px/s
+const GRAVITY = 0.9;
 let simSpeed = 1;
 
 function getDefaultScaleFactor() {
-	if (IS_MOBILE) return 0.9;
-	if (IS_HEADER) return 0.75;
-	return 1;
+	return IS_MOBILE ? 0.9 : 1;
 }
 
-// Width/height values that take scale into account.
-// USE THESE FOR DRAWING POSITIONS
+// scaled stage dimensions for particle physics
 let stageW, stageH;
 
-// All quality globals will be overwritten and updated via `configDidUpdate`.
 let quality = 1;
 let isLowQuality = false;
-let isNormalQuality = true;
 let isHighQuality = false;
 
 const QUALITY_LOW = 1;
@@ -90,19 +72,14 @@ function haptic(pattern) {
 	} catch (e) {}
 }
 
-// Special invisible color (not rendered, and therefore not in COLOR map)
 const INVISIBLE = '_INVISIBLE_';
 
 const PI_2 = Math.PI * 2;
 const PI_HALF = Math.PI * 0.5;
 
-// Stage.disableHighDPI = true;
 const trailsStage = new Stage('trails-canvas');
 const mainStage = new Stage('main-canvas');
-const stages = [
-	trailsStage,
-	mainStage
-];
+const stages = [trailsStage, mainStage];
 
 
 
@@ -140,23 +117,18 @@ fscreen.addEventListener('fullscreenchange', () => {
 function getDefaultConfig() {
 	return {
 		theme: 'royal-gold',
-		quality: String(IS_HIGH_END_DEVICE ? QUALITY_HIGH : QUALITY_NORMAL), // will be mirrored to a global variable named `quality` in `configDidUpdate`, for perf.
+		quality: String(IS_HIGH_END_DEVICE ? QUALITY_HIGH : QUALITY_NORMAL),
 		shell: 'Random',
-		size: IS_DESKTOP
-			? '3' // Desktop default
-			: IS_HEADER
-				? '1.2' // Profile header default (doesn't need to be an int)
-				: '2', // Mobile default
+		size: IS_DESKTOP ? '3' : '2',
 		autoLaunch: true,
 		finale: false,
 		skyLighting: SKY_LIGHT_NORMAL + '',
-		hideControls: IS_HEADER,
+		hideControls: false,
 		longExposure: false,
 		scaleFactor: getDefaultScaleFactor()
 	};
 }
 
-// Simple state container; the source of truth.
 const store = {
 	_listeners: new Set(),
 	_dispatch(prevState) {
@@ -223,27 +195,7 @@ const store = {
 					}
 					break;
 				default:
-					throw new Error('version switch should be exhaustive');
-			}
-			console.log(`Loaded config (schema version ${schemaVersion})`);
-		}
-		// Deprecated data format. Checked with care (it's not namespaced).
-		else if (localStorage.getItem('schemaVersion') === '1') {
-			let size;
-			// Attempt to parse data, ignoring if there is an error.
-			try {
-				const sizeRaw = localStorage.getItem('configSize');
-				size = typeof sizeRaw === 'string' && JSON.parse(sizeRaw);
-			}
-			catch(e) {
-				console.log('Recovered from error parsing saved config:');
-				console.error(e);
-				return;
-			}
-			// Only restore validated values
-			const sizeInt = parseInt(size, 10);
-			if (sizeInt >= 0 && sizeInt <= 4) {
-				this.state.config.size = String(sizeInt);
+					break;
 			}
 		}
 	},
@@ -263,10 +215,7 @@ const store = {
 	}
 };
 
-
-if (!IS_HEADER) {
-	store.load();
-}
+store.load();
 
 // Actions
 // ---------
@@ -376,16 +325,13 @@ function resetConfigToDefault() {
 	}
 }
 
-// Map config to various properties & apply side effects
 function configDidUpdate() {
-	const config = store.state.config;
-	
 	quality = qualitySelector();
 	isLowQuality = quality === QUALITY_LOW;
-	isNormalQuality = quality === QUALITY_NORMAL;
 	isHighQuality = quality === QUALITY_HIGH;
 	
 	if (skyLightingSelector() === SKY_LIGHT_NONE && appNodes.skyTint) {
+		lastSkyTint = '';
 		appNodes.skyTint.style.backgroundColor = 'rgba(0, 0, 0, 0)';
 	}
 	
@@ -716,17 +662,8 @@ appNodes.shareModalOverlay.addEventListener('click', () => toggleShare(false));
 
 
 
-// Constant derivations
-const COLOR_NAMES = Object.keys(COLOR);
-const COLOR_CODES = COLOR_NAMES.map(colorName => COLOR[colorName]);
-// Invisible stars need an indentifier, even through they won't be rendered - physics still apply.
+const COLOR_CODES = Object.values(COLOR);
 const COLOR_CODES_W_INVIS = [...COLOR_CODES, INVISIBLE];
-// Map of color codes to their index in the array. Useful for quickly determining if a color has already been updated in a loop.
-const COLOR_CODE_INDEXES = COLOR_CODES_W_INVIS.reduce((obj, code, i) => {
-	obj[code] = i;
-	return obj;
-}, {});
-// Tuples is a map keys by color codes (hex) with values of { r, g, b } tuples (still just objects).
 const COLOR_TUPLES = {};
 COLOR_CODES.forEach(hex => {
 	COLOR_TUPLES[hex] = {
@@ -812,23 +749,13 @@ const crysanthemumShell = (size=1) => {
 
 
 const ghostShell = (size=1) => {
-	// Extend crysanthemum shell
 	const shell = crysanthemumShell(size);
-	// Ghost effect can be fast, so extend star life
 	shell.starLife *= 1.5;
-	// Ensure we always have a single color other than white
-	let ghostColor = randomColor({ notColor: COLOR.White });
-	// Always use streamers, and sometimes a pistil
+	const ghostColor = randomColor({ notColor: COLOR.White });
 	shell.streamers = true;
-	const pistil = Math.random() < 0.42;
-	const pistilColor = pistil && makePistilColor(ghostColor);
-	// Ghost effect - transition from invisible to chosen color
 	shell.color = INVISIBLE;
 	shell.secondColor = ghostColor;
-	// We don't want glitter to be spewed by invisible stars, and we don't currently
-	// have a way to transition glitter state. So we'll disable it.
 	shell.glitter = '';
-	
 	return shell;
 };
 
@@ -990,9 +917,6 @@ function randomShellName() {
 }
 
 function randomShell(size) {
-	// Special selection for codepen header.
-	if (IS_HEADER) return randomFastShell()(size);
-	// Normal operation
 	return shellTypes[randomShellName()](size);
 }
 
@@ -1087,7 +1011,6 @@ function init() {
 	// Apply initial config
 	configDidUpdate();
 	
-	// Initialize luxury New Year enhancements
 	applyDynamicYear(getNewYearContext().displayYear);
 	applyRecipientGreeting();
 	initWelcomeIntro();
@@ -1306,29 +1229,15 @@ seqSmallBarrage.cooldown = 15000;
 seqSmallBarrage.lastCalled = Date.now();
 
 
-const sequences = [
-	seqRandomShell,
-	seqTwoRandom,
-	seqTriple,
-	seqPyramid,
-	seqSmallBarrage
-];
-
-
 let isFirstSeq = true;
 const finaleCount = 32;
 let currentFinaleCount = 0;
 function startSequence() {
 	if (isFirstSeq) {
 		isFirstSeq = false;
-		if (IS_HEADER) {
-			return seqTwoRandom();
-		}
-		else {
-			const shell = new Shell(crysanthemumShell(shellSizeSelector()));
-			shell.launch(0.5, 0.5);
-			return 2400;
-		}
+		const shell = new Shell(crysanthemumShell(shellSizeSelector()));
+		shell.launch(0.5, 0.5);
+		return 2400;
 	}
 	
 	if (finaleSelector()) {
@@ -1337,35 +1246,26 @@ function startSequence() {
 			currentFinaleCount++;
 			return 170;
 		}
-		else {
-			currentFinaleCount = 0;
-			return 6000;
-		}
+		currentFinaleCount = 0;
+		return 6000;
 	}
 	
 	const rand = Math.random();
-	
 	if (rand < 0.08 && Date.now() - seqSmallBarrage.lastCalled > seqSmallBarrage.cooldown) {
 		return seqSmallBarrage();
 	}
-	
 	if (rand < 0.1) {
 		return seqPyramid();
 	}
-	
-	if (rand < 0.6 && !IS_HEADER) {
+	if (rand < 0.6) {
 		return seqRandomShell();
 	}
-	else if (rand < 0.8) {
+	if (rand < 0.8) {
 		return seqTwoRandom();
 	}
-	else if (rand < 1) {
-		return seqTriple();
-	}
+	return seqTriple();
 }
 
-
-let activePointerCount = 0;
 let isUpdatingSpeed = false;
 let lastTrailSparkTime = 0;
 
@@ -1376,10 +1276,9 @@ function hideTapHint() {
 }
 
 function handlePointerStart(event) {
-	activePointerCount++;
 	hideTapHint();
 	
-	// When controls are hidden, tapping the top-right corner reopens settings.
+	// allow reopening settings when toolbar is hidden
 	if (store.state.config.hideControls && event.y < 56 && event.x > mainStage.width - 56) {
 		toggleMenu(true);
 		return;
@@ -1396,8 +1295,7 @@ function handlePointerStart(event) {
 	}
 }
 
-function handlePointerEnd(event) {
-	activePointerCount--;
+function handlePointerEnd() {
 	isUpdatingSpeed = false;
 }
 
@@ -1477,13 +1375,53 @@ mainStage.addEventListener('pointermove', handlePointerMove);
 window.addEventListener('keydown', handleKeydown);
 
 
-// Preload photorealistic lantern & moon sprites (transparent alpha PNGs)
+// swap-and-pop removes particle in O(1) while iterating backwards
+function swapPop(arr, i) {
+	const last = arr.length - 1;
+	arr[i] = arr[last];
+	arr.pop();
+}
+
+// pre-rendered glow sprites avoid allocating radial gradients every frame
+function makeGlowSprite(size, stops) {
+	const c = document.createElement('canvas');
+	c.width = size;
+	c.height = size;
+	const gctx = c.getContext('2d');
+	const half = size * 0.5;
+	const grad = gctx.createRadialGradient(half, half, 0, half, half, half);
+	for (let i = 0; i < stops.length; i++) {
+		grad.addColorStop(stops[i][0], stops[i][1]);
+	}
+	gctx.fillStyle = grad;
+	gctx.fillRect(0, 0, size, size);
+	return c;
+}
+
+const glowSprites = {
+	bokehWarm: makeGlowSprite(64, [[0, 'rgba(255, 214, 120, 1)'], [1, 'rgba(255, 214, 120, 0)']]),
+	bokehCream: makeGlowSprite(64, [[0, 'rgba(255, 240, 195, 1)'], [1, 'rgba(255, 240, 195, 0)']]),
+	lanternHalo: makeGlowSprite(128, [
+		[0, 'rgba(255, 200, 95, 0.36)'],
+		[0.42, 'rgba(255, 145, 45, 0.14)'],
+		[1, 'rgba(255, 110, 20, 0)']
+	]),
+	lanternFlame: makeGlowSprite(64, [
+		[0, 'rgba(255, 252, 224, 0.46)'],
+		[0.42, 'rgba(255, 178, 62, 0.26)'],
+		[1, 'rgba(255, 120, 20, 0)']
+	]),
+	lanternBelly: makeGlowSprite(64, [
+		[0, 'rgba(255, 210, 110, 0.14)'],
+		[1, 'rgba(255, 160, 50, 0)']
+	])
+};
+
 const lanternSprite = new Image();
 lanternSprite.src = './lantern-real.png';
 const moonSprite = new Image();
 moonSprite.src = './moon-real.png';
 
-// Twinkling stars, golden bokeh, smoke haze, shooting stars & hybrid photorealistic lanterns
 const skyBackdrop = {
 	ctx: appNodes.skyCanvas ? appNodes.skyCanvas.getContext('2d') : null,
 	width: 0,
@@ -1526,7 +1464,6 @@ const skyBackdrop = {
 			});
 		}
 		
-		// Soft drifting warm golden bokeh motes for subtle depth
 		const bokehCount = IS_MOBILE ? 9 : 18;
 		this.bokeh = [];
 		for (let i = 0; i < bokehCount; i++) {
@@ -1538,11 +1475,10 @@ const skyBackdrop = {
 				driftPhase: Math.random() * PI_2,
 				driftSpeed: 0.25 + Math.random() * 0.45,
 				alpha: 0.025 + Math.random() * 0.045,
-				hue: Math.random() < 0.65 ? '255, 214, 120' : '255, 240, 195'
+				warm: Math.random() < 0.65
 			});
 		}
 		
-		// Distant Yee Peng ambient festival lanterns for depth
 		const ambCount = IS_MOBILE ? 2 : 4;
 		this.ambientLanterns = [];
 		for (let i = 0; i < ambCount; i++) {
@@ -1651,7 +1587,7 @@ const skyBackdrop = {
 			sm.y += sm.vy * dt;
 			sm.r += sm.grow * dt;
 			if (sm.life >= sm.maxLife) {
-				this.smokeClouds.splice(i, 1);
+				swapPop(this.smokeClouds, i);
 			}
 		}
 		
@@ -1661,7 +1597,7 @@ const skyBackdrop = {
 			s.x += s.vx * dt;
 			s.y += s.vy * dt;
 			if (s.life >= s.maxLife || s.x < -200 || s.x > this.width + 200 || s.y > this.height) {
-				this.shootingStars.splice(i, 1);
+				swapPop(this.shootingStars, i);
 			}
 		}
 		
@@ -1682,7 +1618,6 @@ const skyBackdrop = {
 		for (let i = this.lanterns.length - 1; i >= 0; i--) {
 			const l = this.lanterns[i];
 			l.age += dt;
-			// Smooth buoyancy acceleration from launch
 			l.vy += (l.targetVy - l.vy) * Math.min(1, dt * 1.4);
 			l.y -= l.vy * dt;
 			l.swayPhase += l.swaySpeed * dt;
@@ -1690,7 +1625,6 @@ const skyBackdrop = {
 			const windVx = Math.sin(l.swayPhase) * l.swayAmp;
 			l.x += windVx * dt;
 			
-			// Subtle curling ember sparks released from the open bottom rim
 			l.emberTimer -= timeStep;
 			if (l.emberTimer <= 0 && !isLowQuality) {
 				l.emberTimer = 95 + Math.random() * 140;
@@ -1708,7 +1642,7 @@ const skyBackdrop = {
 			}
 			
 			if (l.y < -170) {
-				this.lanterns.splice(i, 1);
+				swapPop(this.lanterns, i);
 			}
 		}
 		
@@ -1719,22 +1653,16 @@ const skyBackdrop = {
 			e.y += e.vy * dt;
 			e.vy *= 0.985;
 			if (e.life >= e.maxLife) {
-				this.lanternEmbers.splice(i, 1);
+				swapPop(this.lanternEmbers, i);
 			}
 		}
 	},
 	
 	drawLanternSprite(ctx, w, h, flicker, isAmbient) {
-		const hasImg = lanternSprite.complete && lanternSprite.naturalWidth > 0;
-		if (hasImg) {
+		if (lanternSprite.complete && lanternSprite.naturalWidth > 0) {
 			ctx.drawImage(lanternSprite, -w / 2, -h / 2, w, h);
 		} else {
-			// Graceful fallback if image hasn't finished loading yet
-			const bodyGrad = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
-			bodyGrad.addColorStop(0, '#c65a24');
-			bodyGrad.addColorStop(0.55, '#ffab47');
-			bodyGrad.addColorStop(1, '#fff3b8');
-			ctx.fillStyle = bodyGrad;
+			ctx.fillStyle = '#ffab47';
 			ctx.beginPath();
 			ctx.moveTo(-w * 0.4, -h * 0.48);
 			ctx.quadraticCurveTo(-w * 0.58, -h * 0.04, -w * 0.35, h * 0.46);
@@ -1744,30 +1672,17 @@ const skyBackdrop = {
 			ctx.fill();
 		}
 		
-		// Live animated inner flame shimmer right inside the open wire base
 		if (!isAmbient) {
-			ctx.save();
+			const prevOp = ctx.globalCompositeOperation;
+			const prevAlpha = ctx.globalAlpha;
 			ctx.globalCompositeOperation = 'lighter';
-			const fy = h * 0.34;
 			const flameR = w * (0.28 + 0.08 * flicker);
-			const fGrad = ctx.createRadialGradient(0, fy, 1, 0, fy, flameR);
-			fGrad.addColorStop(0, `rgba(255, 252, 224, ${0.46 * flicker})`);
-			fGrad.addColorStop(0.42, `rgba(255, 178, 62, ${0.26 * flicker})`);
-			fGrad.addColorStop(1, 'rgba(255, 120, 20, 0)');
-			ctx.fillStyle = fGrad;
-			ctx.beginPath();
-			ctx.arc(0, fy, flameR, 0, PI_2);
-			ctx.fill();
-			
-			// Subtle breathing paper warmth pulse across center belly
-			const bellyGrad = ctx.createRadialGradient(0, h * 0.14, 2, 0, h * 0.14, w * 0.52);
-			bellyGrad.addColorStop(0, `rgba(255, 210, 110, ${0.14 * flicker})`);
-			bellyGrad.addColorStop(1, 'rgba(255, 160, 50, 0)');
-			ctx.fillStyle = bellyGrad;
-			ctx.beginPath();
-			ctx.arc(0, h * 0.14, w * 0.52, 0, PI_2);
-			ctx.fill();
-			ctx.restore();
+			ctx.globalAlpha = prevAlpha * flicker;
+			ctx.drawImage(glowSprites.lanternFlame, -flameR, h * 0.34 - flameR, flameR * 2, flameR * 2);
+			const bellyR = w * 0.52;
+			ctx.drawImage(glowSprites.lanternBelly, -bellyR, h * 0.14 - bellyR, bellyR * 2, bellyR * 2);
+			ctx.globalCompositeOperation = prevOp;
+			ctx.globalAlpha = prevAlpha;
 		}
 	},
 	
@@ -1776,21 +1691,15 @@ const skyBackdrop = {
 		const ctx = this.ctx;
 		ctx.clearRect(0, 0, this.width, this.height);
 		
-		// Drifting golden bokeh behind stars/fireworks
 		if (!isLowQuality) {
 			for (let i = 0; i < this.bokeh.length; i++) {
 				const b = this.bokeh[i];
-				const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
-				g.addColorStop(0, `rgba(${b.hue}, ${b.alpha})`);
-				g.addColorStop(1, `rgba(${b.hue}, 0)`);
-				ctx.fillStyle = g;
-				ctx.beginPath();
-				ctx.arc(b.x, b.y, b.r, 0, PI_2);
-				ctx.fill();
+				ctx.globalAlpha = b.alpha;
+				ctx.drawImage(b.warm ? glowSprites.bokehWarm : glowSprites.bokehCream, b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
 			}
 		}
+		ctx.globalAlpha = 1;
 		
-		// Subtle firework smoke haze illuminated by each burst's color
 		if (!isLowQuality && this.smokeClouds.length) {
 			for (let i = 0; i < this.smokeClouds.length; i++) {
 				const sm = this.smokeClouds[i];
@@ -1832,8 +1741,7 @@ const skyBackdrop = {
 		ctx.globalAlpha = 1;
 		for (let i = 0; i < this.shootingStars.length; i++) {
 			const s = this.shootingStars[i];
-			const progress = s.life / s.maxLife;
-			const fade = Math.sin(progress * Math.PI);
+			const fade = Math.sin((s.life / s.maxLife) * Math.PI);
 			const norm = Math.hypot(s.vx, s.vy) || 1;
 			const tx = s.x - (s.vx / norm) * s.length;
 			const ty = s.y - (s.vy / norm) * s.length;
@@ -1850,7 +1758,6 @@ const skyBackdrop = {
 			ctx.stroke();
 		}
 		
-		// Ambient distant festival sky lanterns (depth atmosphere)
 		if (!isLowQuality) {
 			for (let i = 0; i < this.ambientLanterns.length; i++) {
 				const a = this.ambientLanterns[i];
@@ -1863,19 +1770,13 @@ const skyBackdrop = {
 				ctx.translate(a.x, a.y);
 				ctx.rotate(tilt);
 				ctx.globalAlpha = a.alpha * altFade * fl;
-				const halo = ctx.createRadialGradient(0, 0, 1, 0, 0, w * 2.1);
-				halo.addColorStop(0, 'rgba(255, 185, 70, 0.34)');
-				halo.addColorStop(1, 'rgba(255, 130, 35, 0)');
-				ctx.fillStyle = halo;
-				ctx.beginPath();
-				ctx.arc(0, 0, w * 2.1, 0, PI_2);
-				ctx.fill();
+				const hr = w * 2.1;
+				ctx.drawImage(glowSprites.lanternHalo, -hr, -hr, hr * 2, hr * 2);
 				this.drawLanternSprite(ctx, w, h, fl, true);
 				ctx.restore();
 			}
 		}
 		
-		// Curling glowing ember sparks below hero lanterns
 		for (let i = 0; i < this.lanternEmbers.length; i++) {
 			const e = this.lanternEmbers[i];
 			const p = e.life / e.maxLife;
@@ -1887,7 +1788,6 @@ const skyBackdrop = {
 		}
 		ctx.globalAlpha = 1;
 		
-		// Hero photorealistic floating wish lanterns
 		for (let i = 0; i < this.lanterns.length; i++) {
 			const l = this.lanterns[i];
 			const flicker = 0.86 + 0.14 * Math.sin(l.flickerPhase) * (0.85 + 0.15 * Math.cos(l.flickerPhase * 2.3));
@@ -1903,28 +1803,16 @@ const skyBackdrop = {
 			ctx.translate(l.x, l.y);
 			ctx.rotate(tilt);
 			ctx.globalAlpha = fadeIn * fadeOut;
-			
-			// Wide warm atmospheric golden sky bloom
-			const halo = ctx.createRadialGradient(0, h * 0.12, 4, 0, h * 0.12, w * 2.6 * flicker);
-			halo.addColorStop(0, 'rgba(255, 200, 95, 0.36)');
-			halo.addColorStop(0.4, 'rgba(255, 145, 45, 0.14)');
-			halo.addColorStop(1, 'rgba(255, 110, 20, 0)');
-			ctx.fillStyle = halo;
-			ctx.beginPath();
-			ctx.arc(0, h * 0.12, w * 2.6 * flicker, 0, PI_2);
-			ctx.fill();
-			
-			// Photorealistic lantern sprite + live animated flame shimmer
+			const hr = w * 2.6 * flicker;
+			ctx.drawImage(glowSprites.lanternHalo, -hr, h * 0.12 - hr, hr * 2, hr * 2);
 			this.drawLanternSprite(ctx, w, h, flicker, false);
 			ctx.restore();
 			
-			// Hanging translucent golden wish tag (stays level beneath the bamboo rim)
 			if (l.wish) {
 				ctx.save();
 				ctx.translate(l.x - Math.sin(tilt) * (h * 0.48), l.y + Math.cos(tilt) * (h * 0.48));
 				ctx.globalAlpha = fadeIn * fadeOut * (1 - progress * 0.25);
 				
-				// Delicate vertical golden thread
 				ctx.strokeStyle = 'rgba(255, 224, 150, 0.42)';
 				ctx.lineWidth = 0.9;
 				ctx.beginPath();
@@ -1960,12 +1848,12 @@ const skyBackdrop = {
 	}
 };
 
-// Shimmering harbor water reflection strip
 const waterReflection = {
 	ctx: appNodes.waterCanvas ? appNodes.waterCanvas.getContext('2d') : null,
 	width: 0,
 	height: 0,
 	dpr: 1,
+	baseGrad: null,
 	columns: [],
 	
 	resize(w) {
@@ -1978,6 +1866,10 @@ const waterReflection = {
 		appNodes.waterCanvas.width = Math.floor(w * this.dpr);
 		appNodes.waterCanvas.height = Math.floor(h * this.dpr);
 		this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+		
+		this.baseGrad = this.ctx.createLinearGradient(0, 0, 0, h);
+		this.baseGrad.addColorStop(0, '#091024');
+		this.baseGrad.addColorStop(1, '#02040a');
 		
 		this.columns = [];
 		const colCount = Math.min(48, Math.max(22, Math.floor(w / 34)));
@@ -1998,13 +1890,9 @@ const waterReflection = {
 		const w = this.width;
 		const h = this.height;
 		
-		const baseGrad = ctx.createLinearGradient(0, 0, 0, h);
-		baseGrad.addColorStop(0, '#091024');
-		baseGrad.addColorStop(1, '#02040a');
-		ctx.fillStyle = baseGrad;
+		ctx.fillStyle = this.baseGrad || '#040710';
 		ctx.fillRect(0, 0, w, h);
 		
-		// Reflect active firework sky illumination subtly on water
 		const r = Math.min(255, currentSkyColor.r * 2.2 | 0);
 		const g = Math.min(255, currentSkyColor.g * 2.2 | 0);
 		const b = Math.min(255, currentSkyColor.b * 2.2 | 0);
@@ -2016,14 +1904,12 @@ const waterReflection = {
 			ctx.fillRect(0, 0, w, h);
 		}
 		
-		// Rippling golden city light glints
 		for (let i = 0; i < this.columns.length; i++) {
 			const c = this.columns[i];
 			const shimmer = 0.35 + 0.65 * Math.abs(Math.sin(nowSec * c.speed + c.phase));
 			const cx = c.x * w + Math.sin(nowSec * 1.4 + c.phase) * 5;
-			const bands = 3;
-			for (let j = 0; j < bands; j++) {
-				const by = 4 + j * ((h - 8) / bands);
+			for (let j = 0; j < 3; j++) {
+				const by = 4 + j * ((h - 8) / 3);
 				const bw = c.w * (1 - j * 0.2) * (0.7 + 0.3 * shimmer);
 				ctx.fillStyle = c.warm
 					? `rgba(255, 214, 128, ${0.14 * shimmer * (1 - j * 0.22)})`
@@ -2103,10 +1989,8 @@ function updateGlobals(timeStep, lag) {
 
 
 function update(frameTime, lag) {
-	if (!isRunning()) return;
+	if (document.hidden || !isRunning()) return;
 	
-	const width = stageW;
-	const height = stageH;
 	const timeStep = frameTime * simSpeed;
 	const speed = simSpeed * lag;
 	
@@ -2117,35 +2001,31 @@ function update(frameTime, lag) {
 	const starDragHeavy = 1 - (1 - Star.airDragHeavy) * speed;
 	const sparkDrag = 1 - (1 - Spark.airDrag) * speed;
 	const gAcc = timeStep / 1000 * GRAVITY;
-	COLOR_CODES_W_INVIS.forEach(color => {
-		// Stars
+	for (let c = 0; c < COLOR_CODES_W_INVIS.length; c++) {
+		const color = COLOR_CODES_W_INVIS[c];
 		const stars = Star.active[color];
-		for (let i=stars.length-1; i>=0; i=i-1) {
+		for (let i = stars.length - 1; i >= 0; i--) {
 			const star = stars[i];
-			// Only update each star once per frame. Since color can change, it's possible a star could update twice without this, leading to a "jump".
-			if (star.updateFrame === currentFrame) {
-				continue;
-			}
+			// skip stars already moved to another color bucket this frame
+			if (star.updateFrame === currentFrame) continue;
 			star.updateFrame = currentFrame;
 			
 			star.life -= timeStep;
 			if (star.life <= 0) {
-				stars.splice(i, 1);
+				swapPop(stars, i);
 				Star.returnInstance(star);
 			} else {
-				const burnRate = Math.pow(star.life / star.fullLife, 0.5);
+				const burnRate = Math.sqrt(star.life / star.fullLife);
 				const burnRateInverse = 1 - burnRate;
 
 				star.prevX = star.x;
 				star.prevY = star.y;
 				star.x += star.speedX * speed;
 				star.y += star.speedY * speed;
-				// Apply air drag if star isn't "heavy". The heavy property is used for the shell comets.
 				if (!star.heavy) {
 					star.speedX *= starDrag;
 					star.speedY *= starDrag;
-				}
-				else {
+				} else {
 					star.speedX *= starDragHeavy;
 					star.speedY *= starDragHeavy;
 				}
@@ -2172,33 +2052,29 @@ function update(frameTime, lag) {
 					}
 				}
 				
-				// Handle star transitions
 				if (star.life < star.transitionTime) {
 					if (star.secondColor && !star.colorChanged) {
 						star.colorChanged = true;
 						star.color = star.secondColor;
-						stars.splice(i, 1);
+						swapPop(stars, i);
 						Star.active[star.secondColor].push(star);
 						if (star.secondColor === INVISIBLE) {
 							star.sparkFreq = 0;
 						}
 					}
-					
 					if (star.strobe) {
-						// Strobes in the following pattern: on:off:off:on:off:off in increments of `strobeFreq` ms.
 						star.visible = Math.floor(star.life / star.strobeFreq) % 3 === 0;
 					}
 				}
 			}
 		}
 											
-		// Sparks
 		const sparks = Spark.active[color];
-		for (let i=sparks.length-1; i>=0; i=i-1) {
+		for (let i = sparks.length - 1; i >= 0; i--) {
 			const spark = sparks[i];
 			spark.life -= timeStep;
 			if (spark.life <= 0) {
-				sparks.splice(i, 1);
+				swapPop(sparks, i);
 				Spark.returnInstance(spark);
 			} else {
 				spark.prevX = spark.x;
@@ -2210,7 +2086,7 @@ function update(frameTime, lag) {
 				spark.speedY += gAcc;
 			}
 		}
-	});
+	}
 	
 	render(speed);
 }
@@ -2312,50 +2188,43 @@ function render(speed) {
 }
 
 
-// Draw colored overlay based on combined brightness of stars (light up the sky!)
-// Note: this is applied to the canvas container's background-color, so it's behind the particles
 const currentSkyColor = { r: 0, g: 0, b: 0 };
 const targetSkyColor = { r: 0, g: 0, b: 0 };
+let lastSkyTint = '';
 function colorSky(speed) {
-	// The maximum r, g, or b value that will be used (255 would represent no maximum)
 	const maxSkySaturation = skyLightingSelector() * 15;
-	// How many stars are required in total to reach maximum sky brightness
 	const maxStarCount = 500;
 	let totalStarCount = 0;
-	// Initialize sky as black
 	targetSkyColor.r = 0;
 	targetSkyColor.g = 0;
 	targetSkyColor.b = 0;
-	// Add each known color to sky, multiplied by particle count of that color. This will put RGB values wildly out of bounds, but we'll scale them back later.
-	// Also add up total star count.
-	COLOR_CODES.forEach(color => {
+	for (let i = 0; i < COLOR_CODES.length; i++) {
+		const color = COLOR_CODES[i];
 		const tuple = COLOR_TUPLES[color];
-		const count =  Star.active[color].length;
+		const count = Star.active[color].length;
 		totalStarCount += count;
 		targetSkyColor.r += tuple.r * count;
 		targetSkyColor.g += tuple.g * count;
 		targetSkyColor.b += tuple.b * count;
-	});
+	}
 	
-	// Clamp intensity at 1.0, and map to a custom non-linear curve. This allows few stars to perceivably light up the sky, while more stars continue to increase the brightness but at a lesser rate. This is more inline with humans' non-linear brightness perception.
 	const intensity = Math.pow(Math.min(1, totalStarCount / maxStarCount), 0.3);
-	// Figure out which color component has the highest value, so we can scale them without affecting the ratios.
-	// Prevent 0 from being used, so we don't divide by zero in the next step.
 	const maxColorComponent = Math.max(1, targetSkyColor.r, targetSkyColor.g, targetSkyColor.b);
-	// Scale all color components to a max of `maxSkySaturation`, and apply intensity.
 	targetSkyColor.r = targetSkyColor.r / maxColorComponent * maxSkySaturation * intensity;
 	targetSkyColor.g = targetSkyColor.g / maxColorComponent * maxSkySaturation * intensity;
 	targetSkyColor.b = targetSkyColor.b / maxColorComponent * maxSkySaturation * intensity;
 	
-	// Animate changes to color to smooth out transitions.
-	const colorChange = 10;
-	currentSkyColor.r += (targetSkyColor.r - currentSkyColor.r) / colorChange * speed;
-	currentSkyColor.g += (targetSkyColor.g - currentSkyColor.g) / colorChange * speed;
-	currentSkyColor.b += (targetSkyColor.b - currentSkyColor.b) / colorChange * speed;
+	currentSkyColor.r += (targetSkyColor.r - currentSkyColor.r) / 10 * speed;
+	currentSkyColor.g += (targetSkyColor.g - currentSkyColor.g) / 10 * speed;
+	currentSkyColor.b += (targetSkyColor.b - currentSkyColor.b) / 10 * speed;
 	
 	if (appNodes.skyTint) {
 		const tintAlpha = skyLightingSelector() === SKY_LIGHT_DIM ? 0.24 : 0.42;
-		appNodes.skyTint.style.backgroundColor = `rgba(${currentSkyColor.r | 0}, ${currentSkyColor.g | 0}, ${currentSkyColor.b | 0}, ${tintAlpha})`;
+		const nextTint = `rgba(${currentSkyColor.r | 0}, ${currentSkyColor.g | 0}, ${currentSkyColor.b | 0}, ${tintAlpha})`;
+		if (nextTint !== lastSkyTint) {
+			lastSkyTint = nextTint;
+			appNodes.skyTint.style.backgroundColor = nextTint;
+		}
 	}
 }
 
@@ -2669,11 +2538,8 @@ class Shell {
 			sparkLifeVariation = 3.8;
 		}
 		
-		// Apply quality to spark count
 		sparkFreq = sparkFreq / quality;
 		
-		// Star factory for primary burst, pistils, and streamers.
-		let firstStar = true;
 		const starFactory = (angle, speedMult) => {
 			// For non-horsetail shells, compute an initial vertical speed to add to star burst.
 			// The magic number comes from testing what looks best. The ideal is that all shell
@@ -3250,7 +3116,7 @@ const soundManager = {
 
 
 
-// One-tap Grand Finale celebration barrage
+// burst barrage for toolbar button and midnight rollover
 let grandFinaleActive = false;
 function triggerGrandFinale(isMidnight) {
 	if (store.state.paused) {
@@ -3301,9 +3167,7 @@ function triggerGrandFinale(isMidnight) {
 	}, 450 + totalBursts * 240 + 800);
 }
 
-// Single source of truth for dynamic New Year year & mode:
-// 1 Jan – 31 Jan → Celebration Mode ("Welcome <year>!", countdown hidden)
-// 1 Feb – 31 Dec → Countdown Mode (counts down to 1 Jan <year + 1>)
+// Jan stays in celebration mode; Feb-Dec counts down to next Jan 1
 function getNewYearContext(now = new Date()) {
 	const year = now.getFullYear();
 	const isCelebrationMonth = now.getMonth() === 0; // January
@@ -3338,7 +3202,7 @@ function applyRecipientGreeting() {
 	}
 }
 
-// 1-Tap Luxury Welcome Intro (auto-unlocks audio cleanly)
+// first-interaction overlay to unlock Web Audio playback
 function initWelcomeIntro() {
 	if (!appNodes.welcomeIntro) {
 		initTapHint();
@@ -3373,7 +3237,7 @@ function initWelcomeIntro() {
 	}
 }
 
-// Floating Wish Lantern modal logic
+// wish lantern dialog
 function initLanternModal() {
 	if (!appNodes.lanternReleaseBtn || !appNodes.lanternWishInput) return;
 	const release = () => {
@@ -3396,7 +3260,7 @@ function initLanternModal() {
 	});
 }
 
-// Generate & download a crisp 9:16 WhatsApp Status / IG Story PNG card
+// render 1080x1920 PNG card offline for WhatsApp status / IG story
 async function downloadStatusCard(rawName) {
 	const name = sanitizeRecipientName(rawName || currentRecipientName);
 	if (document.fonts && document.fonts.ready) {
@@ -3504,7 +3368,7 @@ async function downloadStatusCard(rawName) {
 	drawBurst(180, 1340, 210, theme.colors[2 % theme.colors.length], 34);
 	drawBurst(880, 1290, 240, theme.colors[0], 38);
 	
-	// Centered luxury typography
+	// greeting text
 	const { displayYear } = getNewYearContext();
 	const spacedYear = String(displayYear).split('').join(' ');
 	ctx.textAlign = 'center';
@@ -3686,16 +3550,20 @@ function initShareModal() {
 	updateSharePreview();
 }
 
-// Live countdown to next Jan 1, 00:00:00 local time
-// Full January (1–31 Jan) stays in Celebration Mode ("Welcome <year>!")
+// countdown timer (full January stays in celebration mode)
 function initCountdown() {
 	if (!appNodes.countdownGrid || !appNodes.countdownDone) return;
 	const { displayYear, targetTime, isCelebrationMonth } = getNewYearContext();
 	const dayMs = 86400000;
-	const seasonStart = new Date(displayYear - 1, 1, 1, 0, 0, 0).getTime(); // Feb 1
+	const seasonStart = new Date(displayYear - 1, 1, 1, 0, 0, 0).getTime();
 	let wasCountingDown = false;
 	let timerId = null;
+	let lastDays = -1;
+	let lastHours = -1;
+	let lastMinutes = -1;
 	let lastSecStr = '';
+	let lastPct = '';
+	let lastFinalMin = null;
 	
 	function pad(n) {
 		return n < 10 ? '0' + n : String(n);
@@ -3728,8 +3596,7 @@ function initCountdown() {
 		const now = Date.now();
 		const diff = targetTime - now;
 		if (diff <= 0) {
-			const celebrationYear = new Date(now).getFullYear();
-			enterCelebration(celebrationYear, wasCountingDown);
+			enterCelebration(new Date(now).getFullYear(), wasCountingDown);
 			wasCountingDown = false;
 			return;
 		}
@@ -3742,30 +3609,44 @@ function initCountdown() {
 		const seconds = totalSec % 60;
 		const secStr = pad(seconds);
 		
-		if (appNodes.countdownDaysWrap && appNodes.countdownDaysSep) {
-			const showDays = days > 0;
-			appNodes.countdownDaysWrap.classList.toggle('remove', !showDays);
-			appNodes.countdownDaysSep.classList.toggle('remove', !showDays);
+		if (days !== lastDays) {
+			lastDays = days;
+			if (appNodes.countdownDaysWrap && appNodes.countdownDaysSep) {
+				const showDays = days > 0;
+				appNodes.countdownDaysWrap.classList.toggle('remove', !showDays);
+				appNodes.countdownDaysSep.classList.toggle('remove', !showDays);
+			}
+			if (appNodes.countdownDays) appNodes.countdownDays.textContent = pad(days);
 		}
-		if (appNodes.countdownDays) appNodes.countdownDays.textContent = pad(days);
-		if (appNodes.countdownHours) appNodes.countdownHours.textContent = pad(hours);
-		if (appNodes.countdownMinutes) appNodes.countdownMinutes.textContent = pad(minutes);
-		if (appNodes.countdownSeconds) {
+		if (hours !== lastHours && appNodes.countdownHours) {
+			lastHours = hours;
+			appNodes.countdownHours.textContent = pad(hours);
+		}
+		if (minutes !== lastMinutes && appNodes.countdownMinutes) {
+			lastMinutes = minutes;
+			appNodes.countdownMinutes.textContent = pad(minutes);
+		}
+		if (secStr !== lastSecStr && appNodes.countdownSeconds) {
 			appNodes.countdownSeconds.textContent = secStr;
-			if (lastSecStr && lastSecStr !== secStr) {
+			if (lastSecStr) {
 				appNodes.countdownSeconds.classList.remove('tick');
 				void appNodes.countdownSeconds.offsetWidth;
 				appNodes.countdownSeconds.classList.add('tick');
 			}
 			lastSecStr = secStr;
 		}
-		if (appNodes.countdown) {
-			appNodes.countdown.classList.toggle('final-minute', diff <= 60000);
+		const isFinalMin = diff <= 60000;
+		if (isFinalMin !== lastFinalMin && appNodes.countdown) {
+			lastFinalMin = isFinalMin;
+			appNodes.countdown.classList.toggle('final-minute', isFinalMin);
 		}
 		if (appNodes.countdownProgressFill) {
 			const span = diff <= dayMs ? dayMs : Math.max(1, targetTime - seasonStart);
-			const pct = MyMath.clamp((1 - diff / span) * 100, 0, 100);
-			appNodes.countdownProgressFill.style.width = pct.toFixed(1) + '%';
+			const pct = MyMath.clamp((1 - diff / span) * 100, 0, 100).toFixed(1) + '%';
+			if (pct !== lastPct) {
+				lastPct = pct;
+				appNodes.countdownProgressFill.style.width = pct;
+			}
 		}
 	}
 	
@@ -3782,20 +3663,10 @@ function initTapHint() {
 
 
 
-// Kick things off.
-
 function setLoadingStatus(status) {
 	const el = document.querySelector('.loading-init__status');
 	if (el) el.textContent = status;
 }
 
-// CodePen profile header doesn't need audio, just initialize.
-if (IS_HEADER) {
-	init();
-} else {
-	setLoadingStatus('Lighting up the sky...');
-	setTimeout(() => {
-		soundManager.preload()
-		.then(init, init);
-	}, 0);
-}
+setLoadingStatus('Lighting up the sky...');
+soundManager.preload().then(init, init);

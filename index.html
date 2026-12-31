@@ -27,7 +27,7 @@
 </head>
 
 <body>
-	<!-- SVG Spritesheet -->
+	<!-- icon sprite -->
 	<div class="svg-sprites" aria-hidden="true">
 		<svg xmlns="http://www.w3.org/2000/svg">
 			<symbol id="icon-play" viewBox="0 0 24 24">
@@ -81,9 +81,7 @@
 		</svg>
 	</div>
 
-	<!-- App -->
 	<div class="container">
-		<!-- Luxury Loader -->
 		<div class="loading-init">
 			<div class="loader-ring" aria-hidden="true"></div>
 			<div class="loading-init__header">Happy New Year</div>
@@ -98,12 +96,12 @@
 				<canvas id="main-canvas"></canvas>
 			</div>
 
-			<!-- Photorealistic Crescent Moon (Balances Top-Right Controls) -->
+			<!-- moon -->
 			<div class="crescent-moon" aria-hidden="true">
 				<img src="./moon-real.png" alt="" class="moon-img" draggable="false">
 			</div>
 
-			<!-- 2-Layer Harbor City Skyline & Shimmering Water Reflection -->
+			<!-- skyline + water -->
 			<div class="harbor" aria-hidden="true">
 				<div class="skyline">
 					<svg viewBox="0 44 1440 116" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
@@ -118,11 +116,11 @@
 							</linearGradient>
 						</defs>
 						<g transform="translate(0, 160) scale(1, 0.72) translate(0, -160)">
-						<!-- Distant Misty Skyline Layer -->
+						<!-- back layer -->
 						<path fill="url(#skyline-back-grad)" d="M0,160 L0,118 L24,118 L24,98 L48,98 L48,112 L72,112 L72,86 L96,86 L96,74 L108,74 L108,86 L128,86 L128,110 L164,110 L164,78 L188,78 L188,58 L194,58 L194,40 L198,58 L206,58 L206,84 L238,84 L238,108 L272,108 L272,92 L300,92 L300,66 L326,66 L326,96 L354,96 L354,82 L386,82 L386,112 L420,112 L420,64 L444,64 L444,44 L452,44 L452,64 L474,64 L474,104 L512,104 L512,78 L544,78 L544,94 L578,94 L578,60 L608,60 L608,42 L614,22 L620,42 L620,60 L646,60 L646,98 L684,98 L684,72 L718,72 L718,90 L752,90 L752,62 L782,62 L782,46 L810,46 L810,82 L846,82 L846,104 L882,104 L882,66 L916,66 L916,52 L926,52 L926,66 L952,66 L952,96 L986,96 L986,74 L1022,74 L1022,42 L1042,42 L1048,18 L1054,42 L1068,42 L1068,84 L1106,84 L1106,108 L1138,108 L1138,76 L1168,76 L1168,58 L1196,58 L1196,92 L1232,92 L1232,110 L1266,110 L1266,70 L1296,70 L1296,52 L1318,52 L1318,86 L1352,86 L1352,106 L1388,106 L1388,80 L1418,80 L1418,100 L1440,100 L1440,160 Z" />
-						<!-- Foreground Crisp Skyline Layer with Spires & Dome -->
+						<!-- front layer -->
 						<path fill="url(#skyline-front-grad)" d="M0,160 L0,128 L34,128 L34,104 L58,104 L58,118 L86,118 L86,92 L114,92 L114,122 L144,122 L144,100 L166,100 L166,80 L176,72 L186,80 L186,100 L212,100 L212,126 L246,126 L246,96 L282,96 L282,114 L314,114 L314,76 L332,76 L338,54 L344,76 L346,32 L348,54 L350,76 L368,76 L368,116 L406,116 L406,96 L438,96 L438,124 L476,124 L476,84 L506,84 L506,106 L538,106 L538,88 L564,88 C564,66 594,66 594,88 L616,88 L616,118 L652,118 L652,92 L688,92 L688,58 L708,58 L708,42 L714,42 L714,16 L718,42 L724,42 L724,58 L744,58 L744,104 L782,104 L782,124 L816,124 L816,86 L848,86 L848,108 L886,108 L886,78 L918,78 L918,112 L956,112 L956,94 L992,94 L992,122 L1030,122 L1030,72 L1056,72 L1062,52 L1068,72 L1092,72 L1092,108 L1128,108 L1128,88 L1162,88 L1162,120 L1200,120 L1200,82 L1234,82 L1234,62 L1242,42 L1250,62 L1250,82 L1274,82 L1274,116 L1310,116 L1310,92 L1346,92 L1346,122 L1382,122 L1382,102 L1414,102 L1414,126 L1440,126 L1440,160 Z" />
-						<!-- Warm Lit Windows -->
+						<!-- windows -->
 						<g fill="#ffda82" opacity="0.62">
 							<rect x="94" y="102" width="2.5" height="3" />
 							<rect x="102" y="110" width="2.5" height="3" />
@@ -170,17 +168,19 @@
 							<rect x="1224" y="118" width="2.5" height="3" />
 							<rect x="1332" y="128" width="2.5" height="3" />
 						</g>
-						<!-- Subtle Blinking Red Aviation Beacons (ry compensated for 0.72 vertical scale) -->
-						<ellipse class="beacon beacon--1" cx="346" cy="30" rx="2.6" ry="3.6" fill="#ff3b5c" />
-						<ellipse class="beacon beacon--2" cx="716" cy="14" rx="2.8" ry="3.9" fill="#ff3b5c" />
-						<ellipse class="beacon beacon--3" cx="1242" cy="40" rx="2.6" ry="3.6" fill="#ff3b5c" />
+						</g>
+						<!-- spire beacons (outside scale transform so circles stay round) -->
+						<g class="beacons">
+							<circle class="beacon beacon--1" cx="346" cy="66.4" r="2.6" fill="#ff3b5c" />
+							<circle class="beacon beacon--2" cx="716" cy="54.9" r="2.8" fill="#ff3b5c" />
+							<circle class="beacon beacon--3" cx="1242" cy="73.6" r="2.6" fill="#ff3b5c" />
 						</g>
 					</svg>
 				</div>
 				<canvas id="water-canvas"></canvas>
 			</div>
 
-			<!-- Happy New Year Hero Greeting -->
+			<!-- greeting -->
 			<div class="new-year-greeting">
 				<div class="greeting-year">
 					<span class="greeting-year__line" aria-hidden="true"></span>
@@ -200,7 +200,7 @@
 					Rakesh Kushwaha
 				</a>
 
-				<!-- Live Countdown to New Year -->
+				<!-- countdown -->
 				<div class="countdown" aria-live="off">
 					<div class="countdown-grid">
 						<div class="countdown-item" data-unit-wrap="days">
@@ -230,7 +230,7 @@
 				</div>
 			</div>
 
-			<!-- Glassmorphism Top-Right Control Bar -->
+			<!-- controls -->
 			<div class="controls" role="toolbar" aria-label="Fireworks controls">
 				<button type="button" class="btn pause-btn" aria-label="Pause fireworks" title="Pause (P)">
 					<svg fill="currentColor" width="19" height="19">
@@ -270,12 +270,12 @@
 				</button>
 			</div>
 
-			<!-- Subtle Bottom Interaction Hint -->
+			<!-- tap hint -->
 			<div class="tap-hint" aria-hidden="true">
 				Tap sky for fireworks &bull; Release a wish lantern &bull; Drag bottom for slow-mo
 			</div>
 
-			<!-- 1-Tap Luxury Welcome Intro (Auto-unlocks Sound!) -->
+			<!-- welcome intro -->
 			<div class="welcome-intro" role="dialog" aria-modal="true" aria-label="Welcome">
 				<div class="welcome-intro__card">
 					<div class="welcome-intro__year">
@@ -293,7 +293,7 @@
 				</div>
 			</div>
 
-			<!-- Glassmorphism Settings Menu -->
+			<!-- settings modal -->
 			<div class="menu hide" role="dialog" aria-modal="true" aria-label="Settings">
 				<div class="menu__backdrop"></div>
 				<div class="menu__inner-wrap">
@@ -381,7 +381,7 @@
 				</div>
 			</div>
 
-			<!-- Wish Lantern Modal -->
+			<!-- wish lantern modal -->
 			<div class="lantern-modal hide" role="dialog" aria-modal="true" aria-label="Release a wish lantern">
 				<div class="lantern-modal__overlay"></div>
 				<div class="lantern-modal__dialog">
@@ -402,7 +402,7 @@
 				</div>
 			</div>
 
-			<!-- Personalized Share Link Modal -->
+			<!-- share modal -->
 			<div class="share-modal hide" role="dialog" aria-modal="true" aria-label="Share wish">
 				<div class="share-modal__overlay"></div>
 				<div class="share-modal__dialog">
@@ -444,7 +444,7 @@
 			</div>
 		</div>
 
-		<!-- Help Modal -->
+		<!-- help modal -->
 		<div class="help-modal" role="dialog" aria-modal="true" aria-label="Option help">
 			<div class="help-modal__overlay"></div>
 			<div class="help-modal__dialog">
