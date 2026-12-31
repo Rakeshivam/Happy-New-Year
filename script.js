@@ -56,8 +56,39 @@ const COLOR = {
 	Blue: '#1e7fff',
 	Purple: '#e60aff',
 	Gold: '#ffbf36',
+	Champagne: '#ffe49e',
+	WarmWhite: '#fff6dc',
+	Amber: '#ff9d2e',
+	RoseGold: '#ff9fb2',
+	Blush: '#ffd1dc',
+	Cyan: '#38f2ff',
 	White: '#ffffff'
 };
+
+const COLOR_THEMES = {
+	'royal-gold': {
+		label: 'Royal Gold',
+		colors: [COLOR.Gold, COLOR.Champagne, COLOR.WarmWhite, COLOR.Amber]
+	},
+	'rose-champagne': {
+		label: 'Rose Champagne',
+		colors: [COLOR.RoseGold, COLOR.Blush, COLOR.Champagne, COLOR.WarmWhite]
+	},
+	'midnight-neon': {
+		label: 'Midnight Neon',
+		colors: [COLOR.Cyan, COLOR.Blue, COLOR.Purple, COLOR.White]
+	},
+	'classic': {
+		label: 'Classic Rainbow',
+		colors: [COLOR.Red, COLOR.Green, COLOR.Blue, COLOR.Purple, COLOR.Gold, COLOR.Champagne, COLOR.White]
+	}
+};
+
+function haptic(pattern) {
+	try {
+		if (navigator.vibrate) navigator.vibrate(pattern);
+	} catch (e) {}
+}
 
 // Special invisible color (not rendered, and therefore not in COLOR map)
 const INVISIBLE = '_INVISIBLE_';
@@ -106,6 +137,25 @@ fscreen.addEventListener('fullscreenchange', () => {
 
 
 
+function getDefaultConfig() {
+	return {
+		theme: 'royal-gold',
+		quality: String(IS_HIGH_END_DEVICE ? QUALITY_HIGH : QUALITY_NORMAL), // will be mirrored to a global variable named `quality` in `configDidUpdate`, for perf.
+		shell: 'Random',
+		size: IS_DESKTOP
+			? '3' // Desktop default
+			: IS_HEADER
+				? '1.2' // Profile header default (doesn't need to be an int)
+				: '2', // Mobile default
+		autoLaunch: true,
+		finale: false,
+		skyLighting: SKY_LIGHT_NORMAL + '',
+		hideControls: IS_HEADER,
+		longExposure: false,
+		scaleFactor: getDefaultScaleFactor()
+	};
+}
+
 // Simple state container; the source of truth.
 const store = {
 	_listeners: new Set(),
@@ -117,26 +167,15 @@ const store = {
 		// will be unpaused in init()
 		paused: true,
 		soundEnabled: false,
+		soundInteracted: false,
 		menuOpen: false,
+		shareOpen: false,
+		lanternOpen: false,
 		openHelpTopic: null,
 		fullscreen: isFullscreen(),
 		// Note that config values used for <select>s must be strings, unless manually converting values to strings
 		// at render time, and parsing on change.
-		config: {
-			quality: String(IS_HIGH_END_DEVICE ? QUALITY_HIGH : QUALITY_NORMAL), // will be mirrored to a global variable named `quality` in `configDidUpdate`, for perf.
-			shell: 'Random',
-			size: IS_DESKTOP
-				? '3' // Desktop default
-				: IS_HEADER 
-					? '1.2' // Profile header default (doesn't need to be an int)
-					: '2', // Mobile default
-			autoLaunch: true,
-			finale: false,
-			skyLighting: SKY_LIGHT_NORMAL + '',
-			hideControls: IS_HEADER,
-			longExposure: false,
-			scaleFactor: getDefaultScaleFactor()
-		}
+		config: getDefaultConfig()
 	},
 	
 	setState(nextState) {
@@ -148,7 +187,7 @@ const store = {
 	
 	subscribe(listener) {
 		this._listeners.add(listener);
-		return () => this._listeners.remove(listener);
+		return () => this._listeners.delete(listener);
 	},
 	
 	// Load / persist select state to localStorage
@@ -173,6 +212,15 @@ const store = {
 					config.size = data.size;
 					config.skyLighting = data.skyLighting;
 					config.scaleFactor = data.scaleFactor;
+					break;
+				case '1.3':
+					config.quality = data.quality;
+					config.size = data.size;
+					config.skyLighting = data.skyLighting;
+					config.scaleFactor = data.scaleFactor;
+					if (data.theme && COLOR_THEMES[data.theme]) {
+						config.theme = data.theme;
+					}
 					break;
 				default:
 					throw new Error('version switch should be exhaustive');
@@ -203,8 +251,9 @@ const store = {
 	persist() {
 		const config = this.state.config;
 		localStorage.setItem('cm_fireworks_data', JSON.stringify({
-			schemaVersion: '1.2',
+			schemaVersion: '1.3',
 			data: {
+				theme: config.theme,
 				quality: config.quality,
 				size: config.size,
 				skyLighting: config.skyLighting,
@@ -237,18 +286,49 @@ function togglePause(toggle) {
 }
 
 function toggleSound(toggle) {
-	if (typeof toggle === 'boolean') {
-		store.setState({ soundEnabled: toggle });
-	} else {
-		store.setState({ soundEnabled: !store.state.soundEnabled });
-	}
+	const nextSound = typeof toggle === 'boolean' ? toggle : !store.state.soundEnabled;
+	store.setState({ soundEnabled: nextSound, soundInteracted: true });
 }
 
 function toggleMenu(toggle) {
-	if (typeof toggle === 'boolean') {
-		store.setState({ menuOpen: toggle });
-	} else {
-		store.setState({ menuOpen: !store.state.menuOpen });
+	const nextOpen = typeof toggle === 'boolean' ? toggle : !store.state.menuOpen;
+	store.setState({
+		menuOpen: nextOpen,
+		shareOpen: nextOpen ? false : store.state.shareOpen,
+		lanternOpen: nextOpen ? false : store.state.lanternOpen
+	});
+}
+
+function toggleShare(toggle) {
+	const nextOpen = typeof toggle === 'boolean' ? toggle : !store.state.shareOpen;
+	store.setState({
+		shareOpen: nextOpen,
+		menuOpen: nextOpen ? false : store.state.menuOpen,
+		lanternOpen: nextOpen ? false : store.state.lanternOpen
+	});
+	if (nextOpen && typeof updateSharePreview === 'function') {
+		updateSharePreview();
+		setTimeout(() => {
+			if (appNodes.shareNameInput) {
+				appNodes.shareNameInput.focus();
+			}
+		}, 120);
+	}
+}
+
+function toggleLantern(toggle) {
+	const nextOpen = typeof toggle === 'boolean' ? toggle : !store.state.lanternOpen;
+	store.setState({
+		lanternOpen: nextOpen,
+		menuOpen: nextOpen ? false : store.state.menuOpen,
+		shareOpen: nextOpen ? false : store.state.shareOpen
+	});
+	if (nextOpen) {
+		setTimeout(() => {
+			if (appNodes.lanternWishInput) {
+				appNodes.lanternWishInput.focus();
+			}
+		}, 120);
 	}
 }
 
@@ -261,6 +341,41 @@ function updateConfig(nextConfig) {
 	configDidUpdate();
 }
 
+let resetFeedbackTimer = null;
+function resetConfigToDefault() {
+	try {
+		localStorage.removeItem('cm_fireworks_data');
+	} catch (e) {}
+	simSpeed = 1;
+	store.setState({
+		config: getDefaultConfig()
+	});
+	configDidUpdate();
+	handleResize();
+	if (isFullscreen()) {
+		toggleFullscreen();
+	}
+	if (appNodes.resetSettingsBtn) {
+		const useEl = appNodes.resetSettingsBtn.querySelector('use');
+		const labelEl = appNodes.resetSettingsBtn.querySelector('span');
+		appNodes.resetSettingsBtn.classList.add('reset-done');
+		if (useEl) {
+			useEl.setAttribute('href', '#icon-check');
+			useEl.setAttribute('xlink:href', '#icon-check');
+		}
+		if (labelEl) labelEl.textContent = 'Defaults Restored';
+		clearTimeout(resetFeedbackTimer);
+		resetFeedbackTimer = setTimeout(() => {
+			appNodes.resetSettingsBtn.classList.remove('reset-done');
+			if (useEl) {
+				useEl.setAttribute('href', '#icon-reset');
+				useEl.setAttribute('xlink:href', '#icon-reset');
+			}
+			if (labelEl) labelEl.textContent = 'Reset to Default';
+		}, 1800);
+	}
+}
+
 // Map config to various properties & apply side effects
 function configDidUpdate() {
 	const config = store.state.config;
@@ -270,8 +385,8 @@ function configDidUpdate() {
 	isNormalQuality = quality === QUALITY_NORMAL;
 	isHighQuality = quality === QUALITY_HIGH;
 	
-	if (skyLightingSelector() === SKY_LIGHT_NONE) {
-		appNodes.canvasContainer.style.backgroundColor = '#000';
+	if (skyLightingSelector() === SKY_LIGHT_NONE && appNodes.skyTint) {
+		appNodes.skyTint.style.backgroundColor = 'rgba(0, 0, 0, 0)';
 	}
 	
 	Spark.drawWidth = quality === QUALITY_HIGH ? 0.75 : 1;
@@ -280,11 +395,13 @@ function configDidUpdate() {
 // Selectors
 // -----------
 
-const isRunning = (state=store.state) => !state.paused && !state.menuOpen;
+const isRunning = (state=store.state) => !state.paused && !state.menuOpen && !state.shareOpen && !state.lanternOpen;
 // Whether user has enabled sound.
 const soundEnabledSelector = (state=store.state) => state.soundEnabled;
 // Whether any sounds are allowed, taking into account multiple factors.
 const canPlaySoundSelector = (state=store.state) => isRunning(state) && soundEnabledSelector(state);
+// Active color theme key.
+const themeSelector = () => store.state.config.theme || 'royal-gold';
 // Convert quality to number.
 const qualitySelector = () => +store.state.config.quality;
 const shellNameSelector = () => store.state.config.shell;
@@ -298,49 +415,54 @@ const scaleFactorSelector = () => store.state.config.scaleFactor;
 
 // Help Content
 const helpContent = {
+	colorTheme: {
+		header: 'Color Theme',
+		body: 'Switch the fireworks palette between Royal Gold, Rose Champagne, Midnight Neon, or Classic Rainbow!'
+	},
 	shellType: {
-		header: 'Type of Fireworks',
-		body: 'The type of fireworks that will be launched. Select "Random" for a nice assortment!'
+		header: 'Fireworks Type',
+		body: 'Choose the fireworks style launched in the sky. Select "Random" for a mix including Heart, Ring, Willow, and more!'
 	},
 	shellSize: {
-		header: 'Fireworks size',
-		body: 'Size of fireworks. Modeled after the size of real fireworks shells, larger shells have larger explosions with more stars and sometimes more complex effects. However, larger shells also require more processing power and can cause lag.'
+		header: 'Fireworks Size',
+		body: 'Larger shells create bigger bursts with more stars and richer effects, though they require more processing power.'
 	},
 	quality: {
 		header: 'Graphics Quality',
-		body: 'Overall graphics quality. If the animation does not run smoothly, try reducing the quality. High quality significantly increases the amount of spark and can cause delay.'
+		body: 'Adjust spark density and visual smoothness. Lower this if animations feel sluggish on your device.'
 	},
 	skyLighting: {
-		header: 'Sky Effect',
-		body: 'Light up the background as the fireworks explode. If the background looks too bright on your screen, try setting it to "Dim" or "None".'
+		header: 'Sky Glow',
+		body: 'Illuminates the midnight sky and water reflection as fireworks explode. Set to "Dim" or "None" for a darker night sky.'
 	},
 	scaleFactor: {
-		header: 'Chain of Fireworks',
-		body: 'Allows the size of all fireworks to scale, essentially moving you closer or further away. For larger case sizes, it can be convenient to scale it down a bit, especially on phones or tablets.'
+		header: 'Display Scale',
+		body: 'Scales all fireworks up or down, moving your viewpoint closer or farther away. Great for phones and tablets.'
 	},
 	autoLaunch: {
-		header: 'Automatic Fireworks',
-		body: 'Automatically starts fireworks sequences. Sit back and enjoy the show, or turn it off for full control.'
+		header: 'Auto Launch',
+		body: 'Automatically launches fireworks sequences. Sit back and enjoy, or turn off to tap manually.'
 	},
 	finaleMode: {
-		header: 'Final Mode ',
-		body: 'Launching intense fireworks. May cause lag. Requires "Auto-Fire" to be enabled.'
+		header: 'Finale Mode',
+		body: 'Keeps intense celebration barrages firing non-stop. May cause lag on older devices. Requires "Auto Launch".'
 	},
 	hideControls: {
 		header: 'Hide Controls',
-		body: 'Hide the translucent controls along the top of the screen. Useful for screenshots or just a more seamless experience. While hidden, you can still tap the top right corner to reopen this menu.'
+		body: 'Hides the floating top-right toolbar for clean screenshots. While hidden, tap the top-right corner to reopen settings.'
 	},
 	fullscreen: {
 		header: 'Full Screen',
-		body: 'Switch to full screen mode.'
+		body: 'Switch to full screen mode for the most immersive New Year sky.'
 	},
 	longExposure: {
-		header: 'Open the shutter',
-		body: 'The experimental effect preserves long light trails, similar to leaving a camera shutter open.'
+		header: 'Long Exposure',
+		body: 'Preserves sweeping light trails in the sky, just like an open camera shutter.'
 	}
 };
 
 const nodeKeyToHelpKey = {
+	colorThemeLabel: 'colorTheme',
 	shellTypeLabel: 'shellType',
 	shellSizeLabel: 'shellSize',
 	qualityLabel: 'quality',
@@ -358,13 +480,45 @@ const nodeKeyToHelpKey = {
 const appNodes = {
 	stageContainer: '.stage-container',
 	canvasContainer: '.canvas-container',
+	skyCanvas: '#sky-canvas',
+	skyTint: '#sky-tint',
+	waterCanvas: '#water-canvas',
+	welcomeIntro: '.welcome-intro',
+	welcomeIntroTitle: '.welcome-intro__title',
+	welcomeOpenBtn: '.welcome-open-btn',
+	welcomeSkipBtn: '.welcome-skip-btn',
 	controls: '.controls',
 	menu: '.menu',
+	menuBackdrop: '.menu__backdrop',
 	menuInnerWrap: '.menu__inner-wrap',
+	closeMenuBtn: '.close-menu-btn',
+	resetSettingsBtn: '.reset-settings-btn',
 	pauseBtn: '.pause-btn',
 	pauseBtnSVG: '.pause-btn use',
 	soundBtn: '.sound-btn',
 	soundBtnSVG: '.sound-btn use',
+	finaleBtn: '.finale-btn',
+	lanternBtn: '.lantern-btn',
+	shareBtn: '.share-btn',
+	fullscreenBtn: '.fullscreen-btn',
+	fullscreenBtnSVG: '.fullscreen-btn use',
+	settingsBtn: '.settings-btn',
+	tapHint: '.tap-hint',
+	greetingTitleText: '.greeting-title-text',
+	greetingMsg: '.greeting-msg',
+	countdown: '.countdown',
+	countdownGrid: '.countdown-grid',
+	countdownProgress: '.countdown-progress',
+	countdownProgressFill: '.countdown-progress__fill',
+	countdownDone: '.countdown-done',
+	countdownDaysWrap: '[data-unit-wrap="days"]',
+	countdownDaysSep: '[data-unit-wrap="days-sep"]',
+	countdownDays: '[data-unit="days"]',
+	countdownHours: '[data-unit="hours"]',
+	countdownMinutes: '[data-unit="minutes"]',
+	countdownSeconds: '[data-unit="seconds"]',
+	colorTheme: '.color-theme',
+	colorThemeLabel: '.color-theme-label',
 	shellType: '.shell-type',
 	shellTypeLabel: '.shell-type-label',
 	shellSize: '.shell-size',
@@ -388,6 +542,24 @@ const appNodes = {
 	longExposure: '.long-exposure',
 	longExposureLabel: '.long-exposure-label',
 	
+	// Lantern UI
+	lanternModal: '.lantern-modal',
+	lanternModalOverlay: '.lantern-modal__overlay',
+	lanternModalCloseBtn: '.lantern-modal__close-btn',
+	lanternWishInput: '.lantern-wish-input',
+	lanternReleaseBtn: '.lantern-release-btn',
+	
+	// Share UI
+	shareModal: '.share-modal',
+	shareModalOverlay: '.share-modal__overlay',
+	shareModalCloseBtn: '.share-modal__close-btn',
+	shareNameInput: '.share-name-input',
+	sharePreviewText: '.share-preview-text',
+	shareUrlPreview: '.share-url-preview',
+	shareCopyBtn: '.share-copy-btn',
+	shareWhatsappBtn: '.share-whatsapp-btn',
+	shareDownloadBtn: '.share-download-btn',
+	
 	// Help UI
 	helpModal: '.help-modal',
 	helpModalOverlay: '.help-modal__overlay',
@@ -401,24 +573,38 @@ Object.keys(appNodes).forEach(key => {
 	appNodes[key] = document.querySelector(appNodes[key]);
 });
 
-// Remove fullscreen control if not supported.
+// Remove fullscreen controls if not supported.
 if (!fullscreenEnabled()) {
 	appNodes.fullscreenFormOption.classList.add('remove');
+	appNodes.fullscreenBtn.classList.add('remove');
 }
 
 // First render is called in init()
 function renderApp(state) {
 	const pauseBtnIcon = `#icon-${state.paused ? 'play' : 'pause'}`;
-	const soundBtnIcon = `#icon-sound-${soundEnabledSelector() ? 'on' : 'off'}`;
+	const soundBtnIcon = `#icon-sound-${soundEnabledSelector(state) ? 'on' : 'off'}`;
+	const fullscreenBtnIcon = `#icon-${state.fullscreen ? 'fullscreen-exit' : 'fullscreen'}`;
 	appNodes.pauseBtnSVG.setAttribute('href', pauseBtnIcon);
 	appNodes.pauseBtnSVG.setAttribute('xlink:href', pauseBtnIcon);
+	appNodes.pauseBtn.setAttribute('aria-label', state.paused ? 'Resume fireworks' : 'Pause fireworks');
 	appNodes.soundBtnSVG.setAttribute('href', soundBtnIcon);
 	appNodes.soundBtnSVG.setAttribute('xlink:href', soundBtnIcon);
-	appNodes.controls.classList.toggle('hide', state.menuOpen || state.config.hideControls);
-	appNodes.canvasContainer.classList.toggle('blur', state.menuOpen);
+	appNodes.soundBtn.setAttribute('aria-label', soundEnabledSelector(state) ? 'Mute sound' : 'Enable sound');
+	appNodes.soundBtn.classList.toggle('sound-active', soundEnabledSelector(state));
+	appNodes.soundBtn.classList.toggle('sound-dismissed', state.soundInteracted);
+	if (appNodes.fullscreenBtnSVG) {
+		appNodes.fullscreenBtnSVG.setAttribute('href', fullscreenBtnIcon);
+		appNodes.fullscreenBtnSVG.setAttribute('xlink:href', fullscreenBtnIcon);
+	}
+	const anyOverlayOpen = state.menuOpen || state.shareOpen || state.lanternOpen;
+	appNodes.controls.classList.toggle('hide', anyOverlayOpen || state.config.hideControls);
+	appNodes.canvasContainer.classList.toggle('blur', anyOverlayOpen);
 	appNodes.menu.classList.toggle('hide', !state.menuOpen);
-	appNodes.finaleModeFormOption.style.opacity = state.config.autoLaunch ? 1 : 0.32;
+	appNodes.shareModal.classList.toggle('hide', !state.shareOpen);
+	appNodes.lanternModal.classList.toggle('hide', !state.lanternOpen);
+	appNodes.finaleModeFormOption.style.opacity = state.config.autoLaunch ? 1 : 0.4;
 	
+	appNodes.colorTheme.value = state.config.theme || 'royal-gold';
 	appNodes.quality.value = state.config.quality;
 	appNodes.shellType.value = state.config.shell;
 	appNodes.shellSize.value = state.config.size;
@@ -430,7 +616,7 @@ function renderApp(state) {
 	appNodes.longExposure.checked = state.config.longExposure;
 	appNodes.scaleFactor.value = state.config.scaleFactor.toFixed(2);
 	
-	appNodes.menuInnerWrap.style.opacity = state.openHelpTopic ? 0.12 : 1;
+	appNodes.menuInnerWrap.style.opacity = state.openHelpTopic ? 0.35 : 1;
 	appNodes.helpModal.classList.toggle('active', !!state.openHelpTopic);
 	if (state.openHelpTopic) {
 		const { header, body } = helpContent[state.openHelpTopic];
@@ -460,6 +646,7 @@ store.subscribe(handleStateChange);
 
 function getConfigFromDOM() {
 	return {
+		theme: appNodes.colorTheme.value,
 		quality: appNodes.quality.value,
 		shell: appNodes.shellType.value,
 		size: appNodes.shellSize.value,
@@ -474,6 +661,7 @@ function getConfigFromDOM() {
 };
 
 const updateConfigNoEvent = () => updateConfig();
+appNodes.colorTheme.addEventListener('input', updateConfigNoEvent);
 appNodes.quality.addEventListener('input', updateConfigNoEvent);
 appNodes.shellType.addEventListener('input', updateConfigNoEvent);
 appNodes.shellSize.addEventListener('input', updateConfigNoEvent);
@@ -491,8 +679,15 @@ appNodes.scaleFactor.addEventListener('input', () => {
 
 Object.keys(nodeKeyToHelpKey).forEach(nodeKey => {
 	const helpKey = nodeKeyToHelpKey[nodeKey];
-	appNodes[nodeKey].addEventListener('click', () => {
+	const el = appNodes[nodeKey];
+	el.addEventListener('click', () => {
 		store.setState({ openHelpTopic: helpKey });
+	});
+	el.addEventListener('keydown', (e) => {
+		if (e.key === 'Enter' || e.key === ' ') {
+			e.preventDefault();
+			store.setState({ openHelpTopic: helpKey });
+		}
 	});
 });
 
@@ -503,6 +698,21 @@ appNodes.helpModalCloseBtn.addEventListener('click', () => {
 appNodes.helpModalOverlay.addEventListener('click', () => {
 	store.setState({ openHelpTopic: null });
 });
+
+appNodes.pauseBtn.addEventListener('click', () => togglePause());
+appNodes.soundBtn.addEventListener('click', () => toggleSound());
+appNodes.finaleBtn.addEventListener('click', () => triggerGrandFinale());
+appNodes.lanternBtn.addEventListener('click', () => toggleLantern(true));
+appNodes.shareBtn.addEventListener('click', () => toggleShare(true));
+appNodes.fullscreenBtn.addEventListener('click', () => toggleFullscreen());
+appNodes.settingsBtn.addEventListener('click', () => toggleMenu(true));
+appNodes.closeMenuBtn.addEventListener('click', () => toggleMenu(false));
+appNodes.resetSettingsBtn.addEventListener('click', () => resetConfigToDefault());
+appNodes.menuBackdrop.addEventListener('click', () => toggleMenu(false));
+appNodes.lanternModalCloseBtn.addEventListener('click', () => toggleLantern(false));
+appNodes.lanternModalOverlay.addEventListener('click', () => toggleLantern(false));
+appNodes.shareModalCloseBtn.addEventListener('click', () => toggleShare(false));
+appNodes.shareModalOverlay.addEventListener('click', () => toggleShare(false));
 
 
 
@@ -526,9 +736,11 @@ COLOR_CODES.forEach(hex => {
 	};
 });
 
-// Get a random color.
+// Get a random color from the active theme palette.
 function randomColorSimple() {
-	return COLOR_CODES[Math.random() * COLOR_CODES.length | 0];
+	const theme = COLOR_THEMES[themeSelector()] || COLOR_THEMES['royal-gold'];
+	const pool = theme.colors;
+	return pool[Math.random() * pool.length | 0];
 }
 
 // Get a random color, with some customization options available.
@@ -540,17 +752,19 @@ function randomColor(options) {
 	let color = randomColorSimple();
 	
 	// limit the amount of white chosen randomly
-	if (limitWhite && color === COLOR.White && Math.random() < 0.6) {
+	if (limitWhite && (color === COLOR.White || color === COLOR.WarmWhite) && Math.random() < 0.55) {
 		color = randomColorSimple();
 	}
 	
 	if (notSame) {
-		while (color === lastColor) {
+		let guard = 0;
+		while (color === lastColor && guard++ < 8) {
 			color = randomColorSimple();
 		}
 	}
 	else if (notColor) {
-		while (color === notColor) {
+		let guard = 0;
+		while (color === notColor && guard++ < 8) {
 			color = randomColorSimple();
 		}
 	}
@@ -751,8 +965,28 @@ const horsetailShell = (size=1) => {
 	};
 };
 
+const heartShell = (size=1) => {
+	const theme = COLOR_THEMES[themeSelector()] || COLOR_THEMES['royal-gold'];
+	const palette = theme.colors;
+	const color = palette[Math.random() * palette.length | 0];
+	return {
+		shellSize: size,
+		heart: true,
+		color,
+		spreadSize: 280 + size * 95,
+		starLife: 1150 + size * 180,
+		starCount: Math.round(30 + size * 9),
+		glitter: 'light',
+		glitterColor: COLOR.Champagne,
+		pistil: false
+	};
+};
+
 function randomShellName() {
-	return Math.random() < 0.5 ? 'Crysanthemum' : shellNames[(Math.random() * (shellNames.length - 1) + 1) | 0 ];
+	const rand = Math.random();
+	if (rand < 0.42) return 'Chrysanthemum';
+	if (rand < 0.52) return 'Heart';
+	return shellNames[(Math.random() * (shellNames.length - 1) + 1) | 0 ];
 }
 
 function randomShell(size) {
@@ -786,10 +1020,11 @@ const shellTypes = {
 	'Random': randomShell,
 	'Crackle': crackleShell,
 	'Crossette': crossetteShell,
-	'Crysanthemum': crysanthemumShell,
+	'Chrysanthemum': crysanthemumShell,
 	'Falling Leaves': fallingLeavesShell,
 	'Floral': floralShell,
 	'Ghost': ghostShell,
+	'Heart': heartShell,
 	'Horse Tail': horsetailShell,
 	'Palm': palmShell,
 	'Ring': ringShell,
@@ -808,6 +1043,12 @@ function init() {
 	function setOptionsForSelect(node, options) {
 		node.innerHTML = options.reduce((acc, opt) => acc += `<option value="${opt.value}">${opt.label}</option>`, '');
 	}
+
+	// color theme
+	setOptionsForSelect(
+		appNodes.colorTheme,
+		Object.keys(COLOR_THEMES).map(key => ({ value: key, label: COLOR_THEMES[key].label }))
+	);
 
 	// shell type
 	let options = '';
@@ -845,6 +1086,14 @@ function init() {
 	
 	// Apply initial config
 	configDidUpdate();
+	
+	// Initialize luxury New Year enhancements
+	applyDynamicYear(getNewYearContext().displayYear);
+	applyRecipientGreeting();
+	initWelcomeIntro();
+	initLanternModal();
+	initShareModal();
+	initCountdown();
 }
 
 
@@ -1118,24 +1367,22 @@ function startSequence() {
 
 let activePointerCount = 0;
 let isUpdatingSpeed = false;
+let lastTrailSparkTime = 0;
+
+function hideTapHint() {
+	if (appNodes.tapHint) {
+		appNodes.tapHint.classList.add('faded');
+	}
+}
 
 function handlePointerStart(event) {
 	activePointerCount++;
-	const btnSize = 50;
+	hideTapHint();
 	
-	if (event.y < btnSize) {
-		if (event.x < btnSize) {
-			togglePause();
-			return;
-		}
-		if (event.x > mainStage.width/2 - btnSize/2 && event.x < mainStage.width/2 + btnSize/2) {
-			toggleSound();
-			return;
-		}
-		if (event.x > mainStage.width - btnSize) {
-			toggleMenu();
-			return;
-		}
+	// When controls are hidden, tapping the top-right corner reopens settings.
+	if (store.state.config.hideControls && event.y < 56 && event.x > mainStage.width - 56) {
+		toggleMenu(true);
+		return;
 	}
 	
 	if (!isRunning()) return;
@@ -1144,6 +1391,7 @@ function handlePointerStart(event) {
 		isUpdatingSpeed = true;
 	}
 	else if (event.onCanvas) {
+		haptic(10);
 		launchShellFromConfig(event);
 	}
 }
@@ -1158,10 +1406,49 @@ function handlePointerMove(event) {
 	
 	if (isUpdatingSpeed) {
 		updateSpeedFromEvent(event);
+		return;
+	}
+	
+	// Subtle golden cursor / touch sparkle trail
+	if (!isLowQuality && event.onCanvas) {
+		const now = performance.now();
+		if (now - lastTrailSparkTime > 26) {
+			lastTrailSparkTime = now;
+			const scaleFactor = scaleFactorSelector();
+			const sx = event.x / scaleFactor;
+			const sy = event.y / scaleFactor;
+			Spark.add(
+				sx,
+				sy,
+				Math.random() < 0.5 ? COLOR.Gold : COLOR.Champagne,
+				Math.random() * PI_2,
+				0.25 + Math.random() * 0.55,
+				260 + Math.random() * 200
+			);
+		}
 	}
 }
 
 function handleKeydown(event) {
+	const tag = event.target && event.target.tagName;
+	const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+	
+	// Esc closes modals in priority order
+	if (event.keyCode === 27) {
+		if (store.state.openHelpTopic) {
+			store.setState({ openHelpTopic: null });
+		} else if (store.state.lanternOpen) {
+			toggleLantern(false);
+		} else if (store.state.shareOpen) {
+			toggleShare(false);
+		} else if (store.state.menuOpen) {
+			toggleMenu(false);
+		}
+		return;
+	}
+	
+	if (isTyping) return;
+	
 	// P
 	if (event.keyCode === 80) {
 		togglePause();
@@ -1170,9 +1457,17 @@ function handleKeydown(event) {
 	else if (event.keyCode === 79) {
 		toggleMenu();
 	}
-	// Esc
-	else if (event.keyCode === 27) {
-		toggleMenu(false);
+	// S (Share)
+	else if (event.keyCode === 83) {
+		toggleShare(true);
+	}
+	// W (Wish Lantern)
+	else if (event.keyCode === 87) {
+		toggleLantern(true);
+	}
+	// F (Grand Finale)
+	else if (event.keyCode === 70) {
+		triggerGrandFinale();
 	}
 }
 
@@ -1181,6 +1476,563 @@ mainStage.addEventListener('pointerend', handlePointerEnd);
 mainStage.addEventListener('pointermove', handlePointerMove);
 window.addEventListener('keydown', handleKeydown);
 
+
+// Preload photorealistic lantern & moon sprites (transparent alpha PNGs)
+const lanternSprite = new Image();
+lanternSprite.src = './lantern-real.png';
+const moonSprite = new Image();
+moonSprite.src = './moon-real.png';
+
+// Twinkling stars, golden bokeh, smoke haze, shooting stars & hybrid photorealistic lanterns
+const skyBackdrop = {
+	ctx: appNodes.skyCanvas ? appNodes.skyCanvas.getContext('2d') : null,
+	width: 0,
+	height: 0,
+	dpr: 1,
+	stars: [],
+	bokeh: [],
+	shootingStars: [],
+	smokeClouds: [],
+	ambientLanterns: [],
+	lanterns: [],
+	lanternEmbers: [],
+	nextShootTime: 3500 + Math.random() * 4000,
+	
+	resize(w, h) {
+		if (!this.ctx || !appNodes.skyCanvas) return;
+		this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+		this.width = w;
+		this.height = h;
+		appNodes.skyCanvas.width = Math.floor(w * this.dpr);
+		appNodes.skyCanvas.height = Math.floor(h * this.dpr);
+		appNodes.skyCanvas.style.width = w + 'px';
+		appNodes.skyCanvas.style.height = h + 'px';
+		this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+		
+		const count = Math.min(170, Math.max(60, Math.floor((w * h) / 8500)));
+		const starPalette = ['#ffffff', '#fff6dd', '#dcebff', '#ffe7a6'];
+		this.stars = [];
+		for (let i = 0; i < count; i++) {
+			const bright = Math.random() < 0.1;
+			this.stars.push({
+				x: Math.random() * w,
+				y: Math.random() * h * 0.85,
+				r: bright ? 1.4 + Math.random() * 0.9 : 0.45 + Math.random() * 0.95,
+				alpha: 0.25 + Math.random() * 0.65,
+				phase: Math.random() * PI_2,
+				speed: 0.7 + Math.random() * 1.9,
+				color: starPalette[Math.random() * starPalette.length | 0],
+				glint: bright
+			});
+		}
+		
+		// Soft drifting warm golden bokeh motes for subtle depth
+		const bokehCount = IS_MOBILE ? 9 : 18;
+		this.bokeh = [];
+		for (let i = 0; i < bokehCount; i++) {
+			this.bokeh.push({
+				x: Math.random() * w,
+				y: Math.random() * h,
+				r: 16 + Math.random() * 34,
+				vy: 6 + Math.random() * 12,
+				driftPhase: Math.random() * PI_2,
+				driftSpeed: 0.25 + Math.random() * 0.45,
+				alpha: 0.025 + Math.random() * 0.045,
+				hue: Math.random() < 0.65 ? '255, 214, 120' : '255, 240, 195'
+			});
+		}
+		
+		// Distant Yee Peng ambient festival lanterns for depth
+		const ambCount = IS_MOBILE ? 2 : 4;
+		this.ambientLanterns = [];
+		for (let i = 0; i < ambCount; i++) {
+			this.ambientLanterns.push({
+				x: Math.random() * w,
+				y: h * (0.28 + Math.random() * 0.58),
+				vy: 7 + Math.random() * 7,
+				swayPhase: Math.random() * PI_2,
+				swaySpeed: 0.35 + Math.random() * 0.35,
+				swayAmp: 6 + Math.random() * 8,
+				scale: 0.22 + Math.random() * 0.16,
+				alpha: 0.38 + Math.random() * 0.26,
+				flickerPhase: Math.random() * PI_2
+			});
+		}
+	},
+	
+	spawnSmoke(stageX, stageY, radius, hexColor) {
+		if (!this.ctx || isLowQuality) return;
+		const sf = scaleFactorSelector();
+		const x = stageX * sf;
+		const y = stageY * sf;
+		const tuple = (hexColor && COLOR_TUPLES[hexColor]) ? COLOR_TUPLES[hexColor] : { r: 255, g: 210, b: 145 };
+		this.smokeClouds.push({
+			x,
+			y,
+			vx: (Math.random() - 0.5) * 14,
+			vy: -(6 + Math.random() * 8),
+			r: Math.max(24, radius * 0.65 * sf),
+			grow: 22 + Math.random() * 14,
+			life: 0,
+			maxLife: 2400 + Math.random() * 1100,
+			rCol: tuple.r,
+			gCol: tuple.g,
+			bCol: tuple.b
+		});
+		if (this.smokeClouds.length > 14) {
+			this.smokeClouds.shift();
+		}
+	},
+	
+	spawnShootingStar() {
+		const startX = this.width * (0.15 + Math.random() * 0.75);
+		const startY = this.height * (0.04 + Math.random() * 0.28);
+		const angle = Math.PI * (0.72 + Math.random() * 0.14);
+		const speed = 420 + Math.random() * 240;
+		this.shootingStars.push({
+			x: startX,
+			y: startY,
+			vx: Math.cos(angle) * speed,
+			vy: Math.sin(angle) * speed,
+			life: 0,
+			maxLife: 650 + Math.random() * 450,
+			length: 90 + Math.random() * 75
+		});
+	},
+	
+	spawnLantern(wishText) {
+		const cleanText = String(wishText || '').trim().slice(0, 42);
+		const margin = IS_MOBILE ? 0.22 : 0.18;
+		const startX = this.width * (margin + Math.random() * (1 - margin * 2));
+		this.lanterns.push({
+			x: startX,
+			y: this.height - (IS_MOBILE ? 72 : 96),
+			age: 0,
+			vy: 0,
+			targetVy: 26 + Math.random() * 11,
+			swayPhase: Math.random() * PI_2,
+			swaySpeed: 0.65 + Math.random() * 0.35,
+			swayAmp: 12 + Math.random() * 12,
+			baseScale: IS_MOBILE ? 0.88 + Math.random() * 0.16 : 0.96 + Math.random() * 0.2,
+			flickerPhase: Math.random() * PI_2,
+			emberTimer: 0,
+			wish: cleanText
+		});
+		if (this.lanterns.length > 8) {
+			this.lanterns.shift();
+		}
+	},
+	
+	update(timeStep) {
+		if (!this.ctx) return;
+		this.nextShootTime -= timeStep;
+		if (this.nextShootTime <= 0 && !isLowQuality) {
+			this.spawnShootingStar();
+			this.nextShootTime = 5500 + Math.random() * 6500;
+		}
+		
+		const dt = timeStep / 1000;
+		
+		for (let i = 0; i < this.bokeh.length; i++) {
+			const b = this.bokeh[i];
+			b.y -= b.vy * dt;
+			b.driftPhase += b.driftSpeed * dt;
+			b.x += Math.sin(b.driftPhase) * 6 * dt;
+			if (b.y < -b.r * 2) {
+				b.y = this.height + b.r * 2;
+				b.x = Math.random() * this.width;
+			}
+		}
+		
+		for (let i = this.smokeClouds.length - 1; i >= 0; i--) {
+			const sm = this.smokeClouds[i];
+			sm.life += timeStep;
+			sm.x += sm.vx * dt;
+			sm.y += sm.vy * dt;
+			sm.r += sm.grow * dt;
+			if (sm.life >= sm.maxLife) {
+				this.smokeClouds.splice(i, 1);
+			}
+		}
+		
+		for (let i = this.shootingStars.length - 1; i >= 0; i--) {
+			const s = this.shootingStars[i];
+			s.life += timeStep;
+			s.x += s.vx * dt;
+			s.y += s.vy * dt;
+			if (s.life >= s.maxLife || s.x < -200 || s.x > this.width + 200 || s.y > this.height) {
+				this.shootingStars.splice(i, 1);
+			}
+		}
+		
+		if (!isLowQuality) {
+			for (let i = 0; i < this.ambientLanterns.length; i++) {
+				const a = this.ambientLanterns[i];
+				a.y -= a.vy * dt;
+				a.swayPhase += a.swaySpeed * dt;
+				a.flickerPhase += 4.5 * dt;
+				a.x += Math.sin(a.swayPhase) * a.swayAmp * dt;
+				if (a.y < -80) {
+					a.y = this.height - 60;
+					a.x = Math.random() * this.width;
+				}
+			}
+		}
+		
+		for (let i = this.lanterns.length - 1; i >= 0; i--) {
+			const l = this.lanterns[i];
+			l.age += dt;
+			// Smooth buoyancy acceleration from launch
+			l.vy += (l.targetVy - l.vy) * Math.min(1, dt * 1.4);
+			l.y -= l.vy * dt;
+			l.swayPhase += l.swaySpeed * dt;
+			l.flickerPhase += 7.2 * dt;
+			const windVx = Math.sin(l.swayPhase) * l.swayAmp;
+			l.x += windVx * dt;
+			
+			// Subtle curling ember sparks released from the open bottom rim
+			l.emberTimer -= timeStep;
+			if (l.emberTimer <= 0 && !isLowQuality) {
+				l.emberTimer = 95 + Math.random() * 140;
+				const progress = MyMath.clamp(1 - l.y / Math.max(1, this.height), 0, 1);
+				const sc = l.baseScale * (1 - progress * 0.42);
+				this.lanternEmbers.push({
+					x: l.x + (Math.random() - 0.5) * 14 * sc,
+					y: l.y + 32 * sc,
+					vx: windVx * 0.35 + (Math.random() - 0.5) * 16,
+					vy: 14 + Math.random() * 20,
+					r: 0.9 + Math.random() * 1.3,
+					life: 0,
+					maxLife: 700 + Math.random() * 600
+				});
+			}
+			
+			if (l.y < -170) {
+				this.lanterns.splice(i, 1);
+			}
+		}
+		
+		for (let i = this.lanternEmbers.length - 1; i >= 0; i--) {
+			const e = this.lanternEmbers[i];
+			e.life += timeStep;
+			e.x += e.vx * dt;
+			e.y += e.vy * dt;
+			e.vy *= 0.985;
+			if (e.life >= e.maxLife) {
+				this.lanternEmbers.splice(i, 1);
+			}
+		}
+	},
+	
+	drawLanternSprite(ctx, w, h, flicker, isAmbient) {
+		const hasImg = lanternSprite.complete && lanternSprite.naturalWidth > 0;
+		if (hasImg) {
+			ctx.drawImage(lanternSprite, -w / 2, -h / 2, w, h);
+		} else {
+			// Graceful fallback if image hasn't finished loading yet
+			const bodyGrad = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
+			bodyGrad.addColorStop(0, '#c65a24');
+			bodyGrad.addColorStop(0.55, '#ffab47');
+			bodyGrad.addColorStop(1, '#fff3b8');
+			ctx.fillStyle = bodyGrad;
+			ctx.beginPath();
+			ctx.moveTo(-w * 0.4, -h * 0.48);
+			ctx.quadraticCurveTo(-w * 0.58, -h * 0.04, -w * 0.35, h * 0.46);
+			ctx.lineTo(w * 0.35, h * 0.46);
+			ctx.quadraticCurveTo(w * 0.58, -h * 0.04, w * 0.4, -h * 0.48);
+			ctx.closePath();
+			ctx.fill();
+		}
+		
+		// Live animated inner flame shimmer right inside the open wire base
+		if (!isAmbient) {
+			ctx.save();
+			ctx.globalCompositeOperation = 'lighter';
+			const fy = h * 0.34;
+			const flameR = w * (0.28 + 0.08 * flicker);
+			const fGrad = ctx.createRadialGradient(0, fy, 1, 0, fy, flameR);
+			fGrad.addColorStop(0, `rgba(255, 252, 224, ${0.46 * flicker})`);
+			fGrad.addColorStop(0.42, `rgba(255, 178, 62, ${0.26 * flicker})`);
+			fGrad.addColorStop(1, 'rgba(255, 120, 20, 0)');
+			ctx.fillStyle = fGrad;
+			ctx.beginPath();
+			ctx.arc(0, fy, flameR, 0, PI_2);
+			ctx.fill();
+			
+			// Subtle breathing paper warmth pulse across center belly
+			const bellyGrad = ctx.createRadialGradient(0, h * 0.14, 2, 0, h * 0.14, w * 0.52);
+			bellyGrad.addColorStop(0, `rgba(255, 210, 110, ${0.14 * flicker})`);
+			bellyGrad.addColorStop(1, 'rgba(255, 160, 50, 0)');
+			ctx.fillStyle = bellyGrad;
+			ctx.beginPath();
+			ctx.arc(0, h * 0.14, w * 0.52, 0, PI_2);
+			ctx.fill();
+			ctx.restore();
+		}
+	},
+	
+	render(nowSec) {
+		if (!this.ctx) return;
+		const ctx = this.ctx;
+		ctx.clearRect(0, 0, this.width, this.height);
+		
+		// Drifting golden bokeh behind stars/fireworks
+		if (!isLowQuality) {
+			for (let i = 0; i < this.bokeh.length; i++) {
+				const b = this.bokeh[i];
+				const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+				g.addColorStop(0, `rgba(${b.hue}, ${b.alpha})`);
+				g.addColorStop(1, `rgba(${b.hue}, 0)`);
+				ctx.fillStyle = g;
+				ctx.beginPath();
+				ctx.arc(b.x, b.y, b.r, 0, PI_2);
+				ctx.fill();
+			}
+		}
+		
+		// Subtle firework smoke haze illuminated by each burst's color
+		if (!isLowQuality && this.smokeClouds.length) {
+			for (let i = 0; i < this.smokeClouds.length; i++) {
+				const sm = this.smokeClouds[i];
+				const p = sm.life / sm.maxLife;
+				const alpha = Math.sin(p * Math.PI) * 0.085 * (1 - p * 0.35);
+				const g = ctx.createRadialGradient(sm.x, sm.y, 0, sm.x, sm.y, sm.r);
+				g.addColorStop(0, `rgba(${Math.round(sm.rCol * 0.72 + 50)}, ${Math.round(sm.gCol * 0.72 + 50)}, ${Math.round(sm.bCol * 0.72 + 55)}, ${alpha})`);
+				g.addColorStop(0.55, `rgba(110, 120, 150, ${alpha * 0.45})`);
+				g.addColorStop(1, 'rgba(60, 70, 95, 0)');
+				ctx.fillStyle = g;
+				ctx.beginPath();
+				ctx.arc(sm.x, sm.y, sm.r, 0, PI_2);
+				ctx.fill();
+			}
+		}
+		
+		for (let i = 0; i < this.stars.length; i++) {
+			const st = this.stars[i];
+			const twinkle = 0.58 + 0.42 * Math.sin(nowSec * st.speed + st.phase);
+			ctx.globalAlpha = st.alpha * twinkle;
+			ctx.fillStyle = st.color;
+			ctx.beginPath();
+			ctx.arc(st.x, st.y, st.r, 0, PI_2);
+			ctx.fill();
+			
+			if (st.glint && twinkle > 0.78) {
+				const len = st.r * 3.8;
+				ctx.strokeStyle = st.color;
+				ctx.lineWidth = 0.7;
+				ctx.beginPath();
+				ctx.moveTo(st.x - len, st.y);
+				ctx.lineTo(st.x + len, st.y);
+				ctx.moveTo(st.x, st.y - len);
+				ctx.lineTo(st.x, st.y + len);
+				ctx.stroke();
+			}
+		}
+		
+		ctx.globalAlpha = 1;
+		for (let i = 0; i < this.shootingStars.length; i++) {
+			const s = this.shootingStars[i];
+			const progress = s.life / s.maxLife;
+			const fade = Math.sin(progress * Math.PI);
+			const norm = Math.hypot(s.vx, s.vy) || 1;
+			const tx = s.x - (s.vx / norm) * s.length;
+			const ty = s.y - (s.vy / norm) * s.length;
+			const grad = ctx.createLinearGradient(s.x, s.y, tx, ty);
+			grad.addColorStop(0, `rgba(255, 245, 200, ${0.9 * fade})`);
+			grad.addColorStop(0.35, `rgba(255, 215, 110, ${0.42 * fade})`);
+			grad.addColorStop(1, 'rgba(255, 215, 110, 0)');
+			ctx.strokeStyle = grad;
+			ctx.lineWidth = 1.6;
+			ctx.lineCap = 'round';
+			ctx.beginPath();
+			ctx.moveTo(s.x, s.y);
+			ctx.lineTo(tx, ty);
+			ctx.stroke();
+		}
+		
+		// Ambient distant festival sky lanterns (depth atmosphere)
+		if (!isLowQuality) {
+			for (let i = 0; i < this.ambientLanterns.length; i++) {
+				const a = this.ambientLanterns[i];
+				const fl = 0.85 + 0.15 * Math.sin(a.flickerPhase);
+				const w = 52 * a.scale;
+				const h = 73 * a.scale;
+				const tilt = Math.sin(a.swayPhase) * 0.06;
+				const altFade = MyMath.clamp((a.y + 40) / 140, 0, 1);
+				ctx.save();
+				ctx.translate(a.x, a.y);
+				ctx.rotate(tilt);
+				ctx.globalAlpha = a.alpha * altFade * fl;
+				const halo = ctx.createRadialGradient(0, 0, 1, 0, 0, w * 2.1);
+				halo.addColorStop(0, 'rgba(255, 185, 70, 0.34)');
+				halo.addColorStop(1, 'rgba(255, 130, 35, 0)');
+				ctx.fillStyle = halo;
+				ctx.beginPath();
+				ctx.arc(0, 0, w * 2.1, 0, PI_2);
+				ctx.fill();
+				this.drawLanternSprite(ctx, w, h, fl, true);
+				ctx.restore();
+			}
+		}
+		
+		// Curling glowing ember sparks below hero lanterns
+		for (let i = 0; i < this.lanternEmbers.length; i++) {
+			const e = this.lanternEmbers[i];
+			const p = e.life / e.maxLife;
+			ctx.globalAlpha = (1 - p) * 0.88;
+			ctx.fillStyle = p < 0.35 ? '#fff0b3' : '#ff9830';
+			ctx.beginPath();
+			ctx.arc(e.x, e.y, e.r * (1 - p * 0.45), 0, PI_2);
+			ctx.fill();
+		}
+		ctx.globalAlpha = 1;
+		
+		// Hero photorealistic floating wish lanterns
+		for (let i = 0; i < this.lanterns.length; i++) {
+			const l = this.lanterns[i];
+			const flicker = 0.86 + 0.14 * Math.sin(l.flickerPhase) * (0.85 + 0.15 * Math.cos(l.flickerPhase * 2.3));
+			const progress = MyMath.clamp(1 - l.y / Math.max(1, this.height), 0, 1);
+			const persp = l.baseScale * (1 - progress * 0.42);
+			const fadeIn = MyMath.clamp(l.age / 0.6, 0, 1);
+			const fadeOut = MyMath.clamp((l.y + 110) / 140, 0, 1);
+			const w = 58 * persp;
+			const h = 82 * persp;
+			const tilt = Math.sin(l.swayPhase) * 0.085;
+			
+			ctx.save();
+			ctx.translate(l.x, l.y);
+			ctx.rotate(tilt);
+			ctx.globalAlpha = fadeIn * fadeOut;
+			
+			// Wide warm atmospheric golden sky bloom
+			const halo = ctx.createRadialGradient(0, h * 0.12, 4, 0, h * 0.12, w * 2.6 * flicker);
+			halo.addColorStop(0, 'rgba(255, 200, 95, 0.36)');
+			halo.addColorStop(0.4, 'rgba(255, 145, 45, 0.14)');
+			halo.addColorStop(1, 'rgba(255, 110, 20, 0)');
+			ctx.fillStyle = halo;
+			ctx.beginPath();
+			ctx.arc(0, h * 0.12, w * 2.6 * flicker, 0, PI_2);
+			ctx.fill();
+			
+			// Photorealistic lantern sprite + live animated flame shimmer
+			this.drawLanternSprite(ctx, w, h, flicker, false);
+			ctx.restore();
+			
+			// Hanging translucent golden wish tag (stays level beneath the bamboo rim)
+			if (l.wish) {
+				ctx.save();
+				ctx.translate(l.x - Math.sin(tilt) * (h * 0.48), l.y + Math.cos(tilt) * (h * 0.48));
+				ctx.globalAlpha = fadeIn * fadeOut * (1 - progress * 0.25);
+				
+				// Delicate vertical golden thread
+				ctx.strokeStyle = 'rgba(255, 224, 150, 0.42)';
+				ctx.lineWidth = 0.9;
+				ctx.beginPath();
+				ctx.moveTo(0, 0);
+				ctx.lineTo(0, 11);
+				ctx.stroke();
+				
+				ctx.font = '400 11.5px Poppins, Arial, sans-serif';
+				const textW = Math.min(220, ctx.measureText(l.wish).width);
+				const pillW = textW + 18;
+				const pillH = 22;
+				const px = -pillW / 2;
+				const py = 11;
+				ctx.fillStyle = 'rgba(8, 12, 26, 0.62)';
+				ctx.strokeStyle = 'rgba(255, 214, 120, 0.36)';
+				ctx.lineWidth = 1;
+				ctx.beginPath();
+				if (ctx.roundRect) {
+					ctx.roundRect(px, py, pillW, pillH, 11);
+				} else {
+					ctx.rect(px, py, pillW, pillH);
+				}
+				ctx.fill();
+				ctx.stroke();
+				
+				ctx.textAlign = 'center';
+				ctx.textBaseline = 'middle';
+				ctx.fillStyle = 'rgba(255, 245, 215, 0.95)';
+				ctx.fillText(l.wish, 0, py + pillH / 2 + 0.5, 206);
+				ctx.restore();
+			}
+		}
+	}
+};
+
+// Shimmering harbor water reflection strip
+const waterReflection = {
+	ctx: appNodes.waterCanvas ? appNodes.waterCanvas.getContext('2d') : null,
+	width: 0,
+	height: 0,
+	dpr: 1,
+	columns: [],
+	
+	resize(w) {
+		if (!this.ctx || !appNodes.waterCanvas) return;
+		const rect = appNodes.waterCanvas.getBoundingClientRect();
+		const h = Math.max(26, Math.round(rect.height || 38));
+		this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+		this.width = w;
+		this.height = h;
+		appNodes.waterCanvas.width = Math.floor(w * this.dpr);
+		appNodes.waterCanvas.height = Math.floor(h * this.dpr);
+		this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+		
+		this.columns = [];
+		const colCount = Math.min(48, Math.max(22, Math.floor(w / 34)));
+		for (let i = 0; i < colCount; i++) {
+			this.columns.push({
+				x: (i + Math.random() * 0.8) / colCount,
+				phase: Math.random() * PI_2,
+				speed: 1.2 + Math.random() * 1.8,
+				w: 14 + Math.random() * 28,
+				warm: Math.random() < 0.72
+			});
+		}
+	},
+	
+	render(nowSec) {
+		if (!this.ctx) return;
+		const ctx = this.ctx;
+		const w = this.width;
+		const h = this.height;
+		
+		const baseGrad = ctx.createLinearGradient(0, 0, 0, h);
+		baseGrad.addColorStop(0, '#091024');
+		baseGrad.addColorStop(1, '#02040a');
+		ctx.fillStyle = baseGrad;
+		ctx.fillRect(0, 0, w, h);
+		
+		// Reflect active firework sky illumination subtly on water
+		const r = Math.min(255, currentSkyColor.r * 2.2 | 0);
+		const g = Math.min(255, currentSkyColor.g * 2.2 | 0);
+		const b = Math.min(255, currentSkyColor.b * 2.2 | 0);
+		if (skyLightingSelector() !== SKY_LIGHT_NONE && (r + g + b) > 6) {
+			const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+			skyGrad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.34)`);
+			skyGrad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0.04)`);
+			ctx.fillStyle = skyGrad;
+			ctx.fillRect(0, 0, w, h);
+		}
+		
+		// Rippling golden city light glints
+		for (let i = 0; i < this.columns.length; i++) {
+			const c = this.columns[i];
+			const shimmer = 0.35 + 0.65 * Math.abs(Math.sin(nowSec * c.speed + c.phase));
+			const cx = c.x * w + Math.sin(nowSec * 1.4 + c.phase) * 5;
+			const bands = 3;
+			for (let j = 0; j < bands; j++) {
+				const by = 4 + j * ((h - 8) / bands);
+				const bw = c.w * (1 - j * 0.2) * (0.7 + 0.3 * shimmer);
+				ctx.fillStyle = c.warm
+					? `rgba(255, 214, 128, ${0.14 * shimmer * (1 - j * 0.22)})`
+					: `rgba(180, 215, 255, ${0.09 * shimmer * (1 - j * 0.22)})`;
+				ctx.fillRect(cx - bw / 2, by, bw, 1.8);
+			}
+		}
+	}
+};
 
 // Account for window resize and custom scale changes.
 function handleResize() {
@@ -1193,6 +2045,8 @@ function handleResize() {
 	appNodes.stageContainer.style.width = containerW + 'px';
 	appNodes.stageContainer.style.height = containerH + 'px';
 	stages.forEach(stage => stage.resize(containerW, containerH));
+	skyBackdrop.resize(containerW, containerH);
+	waterReflection.resize(containerW);
 	// Account for scale
 	const scaleFactor = scaleFactorSelector();
 	stageW = containerW / scaleFactor;
@@ -1257,6 +2111,7 @@ function update(frameTime, lag) {
 	const speed = simSpeed * lag;
 	
 	updateGlobals(timeStep, lag);
+	skyBackdrop.update(timeStep);
 	
 	const starDrag = 1 - (1 - Star.airDrag) * speed;
 	const starDragHeavy = 1 - (1 - Star.airDragHeavy) * speed;
@@ -1370,6 +2225,9 @@ function render(speed) {
 	if (skyLightingSelector() !== SKY_LIGHT_NONE) {
 		colorSky(speed);
 	}
+	const nowSec = performance.now() / 1000;
+	skyBackdrop.render(nowSec);
+	waterReflection.render(nowSec);
 	
 	// Account for high DPI screens, and custom scale factor.
 	const scaleFactor = scaleFactorSelector();
@@ -1495,7 +2353,10 @@ function colorSky(speed) {
 	currentSkyColor.g += (targetSkyColor.g - currentSkyColor.g) / colorChange * speed;
 	currentSkyColor.b += (targetSkyColor.b - currentSkyColor.b) / colorChange * speed;
 	
-	appNodes.canvasContainer.style.backgroundColor = `rgb(${currentSkyColor.r | 0}, ${currentSkyColor.g | 0}, ${currentSkyColor.b | 0})`;
+	if (appNodes.skyTint) {
+		const tintAlpha = skyLightingSelector() === SKY_LIGHT_DIM ? 0.24 : 0.42;
+		appNodes.skyTint.style.backgroundColor = `rgba(${currentSkyColor.r | 0}, ${currentSkyColor.g | 0}, ${currentSkyColor.b | 0}, ${tintAlpha})`;
+	}
 }
 
 mainStage.addEventListener('ticker', update);
@@ -1867,8 +2728,34 @@ class Shell {
 				color = this.color;
 			}
 			
+			// Heart-shaped parametric burst
+			if (this.heart) {
+				const heartScale = speed / 15.5;
+				createParticleArc(0, PI_2, this.starCount, 0.04, t => {
+					const hx = 16 * Math.pow(Math.sin(t), 3);
+					const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+					const newSpeed = MyMath.pointDist(0, 0, hx, hy) * heartScale;
+					const newAngle = Math.atan2(hx, hy);
+					const star = Star.add(
+						x,
+						y,
+						color,
+						newAngle,
+						newSpeed,
+						this.starLife + Math.random() * this.starLife * this.starLifeVariation
+					);
+					if (this.glitter) {
+						star.sparkFreq = sparkFreq;
+						star.sparkSpeed = sparkSpeed;
+						star.sparkLife = sparkLife;
+						star.sparkLifeVariation = sparkLifeVariation;
+						star.sparkColor = this.glitterColor;
+						star.sparkTimer = Math.random() * star.sparkFreq;
+					}
+				});
+			}
 			// Rings have positional randomness, but are rotated randomly
-			if (this.ring) {
+			else if (this.ring) {
 				const ringStartAngle = Math.random() * Math.PI;
 				const ringSquash = Math.pow(Math.random(), 2) * 0.85 + 0.15;;
 				
@@ -1951,8 +2838,14 @@ class Shell {
 			innerShell.burst(x, y);
 		}
 		
-		// Queue burst flash render
+		// Queue burst flash render & subtle realistic smoke puff
 		BurstFlash.add(x, y, this.spreadSize / 4);
+		if (this.comet) {
+			const smokeCol = typeof this.color === 'string'
+				? this.color
+				: (Array.isArray(this.color) ? this.color[0] : COLOR.Gold);
+			skyBackdrop.spawnSmoke(x, y, this.spreadSize / 3.2, smokeCol);
+		}
 
 		// Play sound, but only for "original" shell, the one that was launched.
 		// We don't want multiple sounds from pistil or streamer "sub-shells".
@@ -2112,7 +3005,14 @@ const Spark = {
 
 const soundManager = {
 	baseURL: 'https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/',
-	ctx: new (window.AudioContext || window.webkitAudioContext),
+	ctx: (() => {
+		try {
+			const AudioCtx = window.AudioContext || window.webkitAudioContext;
+			return AudioCtx ? new AudioCtx() : null;
+		} catch (e) {
+			return null;
+		}
+	})(),
 	sources: {
 		lift: {
 			volume: 1,
@@ -2157,6 +3057,9 @@ const soundManager = {
 	},
 
 	preload() {
+		if (!this.ctx) {
+			return Promise.resolve();
+		}
 		const allFilePromises = [];
 
 		function checkStatus(response) {
@@ -2179,66 +3082,132 @@ const soundManager = {
 				const promise = fetch(fileURL)
 					.then(checkStatus)
 					.then(response => response.arrayBuffer())
-					.then(data => new Promise(resolve => {
-						this.ctx.decodeAudioData(data, resolve);
+					.then(data => new Promise((resolve, reject) => {
+						this.ctx.decodeAudioData(data, resolve, reject);
 					}));
 
 				filePromises.push(promise);
 				allFilePromises.push(promise);
 			});
 
-			Promise.all(filePromises)
-				.then(buffers => {
-					source.buffers = buffers;
+			Promise.allSettled(filePromises)
+				.then(results => {
+					source.buffers = results
+						.filter(r => r.status === 'fulfilled')
+						.map(r => r.value);
 				});
 		});
 
-		return Promise.all(allFilePromises);
+		return Promise.allSettled(allFilePromises);
 	},
 	
 	pauseAll() {
-		this.ctx.suspend();
+		if (this.ctx && this.ctx.state === 'running') {
+			this.ctx.suspend().catch(() => {});
+		}
 	},
 
 	resumeAll() {
+		if (!this.ctx) return;
+		if (this.ctx.state !== 'running') {
+			this.ctx.resume().catch(() => {});
+		}
 		// Play a sound with no volume for iOS. This 'unlocks' the audio context when the user first enables sound.
 		this.playSound('lift', 0);
-		// Chrome mobile requires interaction before starting audio context.
-		// The sound toggle button is triggered on 'touchstart', which doesn't seem to count as a full
-		// interaction to Chrome. I guess it needs a click? At any rate if the first thing the user does
-		// is enable audio, it doesn't work. Using a setTimeout allows the first interaction to be registered.
-		// Perhaps a better solution is to track whether the user has interacted, and if not but they try enabling
-		// sound, show a tooltip that they should tap again to enable sound.
 		setTimeout(() => {
-			this.ctx.resume();
-		}, 250);
+			if (this.ctx && this.ctx.state !== 'running') {
+				this.ctx.resume().catch(() => {});
+			}
+		}, 200);
 	},
 	
 	// Private property used to throttle small burst sounds.
 	_lastSmallBurstTime: 0,
 
-	/**
-	 * Play a sound of `type`. Will randomly pick a file associated with type, and play it at the specified volume
-	 * and play speed, with a bit of random variance in play speed. This is all based on `sources` config.
-	 *
-	 * @param  {string} type - The type of sound to play.
-	 * @param  {?number} scale=1 - Value between 0 and 1 (values outside range will be clamped). Scales less than one
-	 *                             descrease volume and increase playback speed. This is because large explosions are
-	 *                             louder, deeper, and reverberate longer than small explosions.
-	 *                             Note that a scale of 0 will mute the sound.
-	 */
+	playFallbackPop(scale=1) {
+		if (!this.ctx) return;
+		const now = this.ctx.currentTime;
+		const dur = 0.22 + scale * 0.14;
+		const osc = this.ctx.createOscillator();
+		const gain = this.ctx.createGain();
+		osc.type = 'triangle';
+		osc.frequency.setValueAtTime(110 + scale * 30, now);
+		osc.frequency.exponentialRampToValueAtTime(34, now + dur);
+		gain.gain.setValueAtTime(0.14 * scale, now);
+		gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+		osc.connect(gain);
+		gain.connect(this.ctx.destination);
+		osc.start(now);
+		osc.stop(now + dur);
+	},
+
+	playChime(kind='intro') {
+		if (!this.ctx || !soundEnabledSelector()) return;
+		try {
+			if (this.ctx.state !== 'running') {
+				this.ctx.resume().catch(() => {});
+			}
+			const notes = kind === 'lantern'
+				? [523.25, 659.25, 783.99]
+				: kind === 'midnight'
+					? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+					: [523.25, 659.25, 783.99, 1046.5];
+			const base = this.ctx.currentTime + 0.03;
+			notes.forEach((freq, i) => {
+				const start = base + i * 0.095;
+				const osc = this.ctx.createOscillator();
+				const gain = this.ctx.createGain();
+				osc.type = 'sine';
+				osc.frequency.setValueAtTime(freq, start);
+				gain.gain.setValueAtTime(0.0001, start);
+				gain.gain.linearRampToValueAtTime(0.085, start + 0.025);
+				gain.gain.exponentialRampToValueAtTime(0.0008, start + 1.15);
+				osc.connect(gain);
+				gain.connect(this.ctx.destination);
+				osc.start(start);
+				osc.stop(start + 1.2);
+			});
+		} catch (e) {}
+	},
+
+	playLanternWhoosh() {
+		if (!this.ctx || !soundEnabledSelector()) return;
+		try {
+			if (this.ctx.state !== 'running') {
+				this.ctx.resume().catch(() => {});
+			}
+			const sampleRate = this.ctx.sampleRate;
+			const dur = 0.65;
+			const buf = this.ctx.createBuffer(1, Math.floor(sampleRate * dur), sampleRate);
+			const data = buf.getChannelData(0);
+			for (let i = 0; i < data.length; i++) {
+				data[i] = (Math.random() * 2 - 1) * Math.sin((i / data.length) * Math.PI);
+			}
+			const src = this.ctx.createBufferSource();
+			src.buffer = buf;
+			const filter = this.ctx.createBiquadFilter();
+			filter.type = 'bandpass';
+			filter.frequency.setValueAtTime(220, this.ctx.currentTime);
+			filter.frequency.exponentialRampToValueAtTime(640, this.ctx.currentTime + dur);
+			filter.Q.value = 1.6;
+			const gain = this.ctx.createGain();
+			gain.gain.setValueAtTime(0.001, this.ctx.currentTime);
+			gain.gain.linearRampToValueAtTime(0.09, this.ctx.currentTime + 0.16);
+			gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+			src.connect(filter);
+			filter.connect(gain);
+			gain.connect(this.ctx.destination);
+			src.start();
+		} catch (e) {}
+	},
+
 	playSound(type, scale=1) {
-		// Ensure `scale` is within valid range.
 		scale = MyMath.clamp(scale, 0, 1);
 
-		// Disallow starting new sounds if sound is disabled, app is running in slow motion, or paused.
-		// Slow motion check has some wiggle room in case user doesn't finish dragging the speed bar
-		// *all* the way back.
-		if (!canPlaySoundSelector() || simSpeed < 0.95) {
+		if (!this.ctx || !canPlaySoundSelector() || simSpeed < 0.95) {
 			return;
 		}
 		
-		// Throttle small bursts, since floral/falling leaves shells have a lot of them.
 		if (type === 'burstSmall') {
 			const now = Date.now();
 			if (now - this._lastSmallBurstTime < 20) {
@@ -2249,8 +3218,11 @@ const soundManager = {
 		
 		const source = this.sources[type];
 
-		if (!source) {
-			throw new Error(`Sound of type "${type}" doesn't exist.`);
+		if (!source || !source.buffers || !source.buffers.length) {
+			if (type === 'burst' && scale > 0.1) {
+				this.playFallbackPop(scale);
+			}
+			return;
 		}
 		
 		const initialVolume = source.volume;
@@ -2259,10 +3231,7 @@ const soundManager = {
 			source.playbackRateMax
 		);
 		
-		// Volume descreases with scale.
 		const scaledVolume = initialVolume * scale;
-		// Playback rate increases with scale. For this, we map the scale of 0-1 to a scale of 2-1.
-		// So at a scale of 1, sound plays normally, but as scale approaches 0 speed approaches double.
 		const scaledPlaybackRate = initialPlaybackRate * (2 - scale);
 		
 		const gainNode = this.ctx.createGain();
@@ -2281,28 +3250,552 @@ const soundManager = {
 
 
 
+// One-tap Grand Finale celebration barrage
+let grandFinaleActive = false;
+function triggerGrandFinale(isMidnight) {
+	if (store.state.paused) {
+		togglePause(false);
+	}
+	if (store.state.menuOpen || store.state.shareOpen || store.state.lanternOpen) {
+		store.setState({ menuOpen: false, shareOpen: false, lanternOpen: false });
+	}
+	if (grandFinaleActive) return;
+	grandFinaleActive = true;
+	hideTapHint();
+	haptic([18, 30, 24]);
+	if (isMidnight) {
+		const celebrationYear = new Date().getFullYear();
+		applyDynamicYear(celebrationYear);
+		soundManager.playChime('midnight');
+		skyBackdrop.spawnLantern(`Welcome ${celebrationYear} ✨`);
+	}
+	
+	const size = Math.min(4, Math.max(shellSizeSelector(), isMidnight ? 3 : 2));
+	const theme = COLOR_THEMES[themeSelector()] || COLOR_THEMES['royal-gold'];
+	const accentColors = theme.colors;
+	
+	// Dramatic opening pyramid
+	seqPyramid();
+	
+	// Rapid celebratory bursts matching the active theme
+	const totalBursts = isMidnight ? 22 : 14;
+	for (let i = 0; i < totalBursts; i++) {
+		setTimeout(() => {
+			if (!isRunning()) return;
+			const isSpecial = i % 5 === 0;
+			const shellConfig = isSpecial
+				? heartShell(Math.max(2, size - 0.5))
+				: crysanthemumShell(Math.max(1.5, size - Math.random() * 1.2));
+			if (!isSpecial && Math.random() < 0.78) {
+				shellConfig.color = MyMath.randomChoice(accentColors);
+				shellConfig.glitter = 'light';
+				shellConfig.glitterColor = COLOR.Champagne;
+			}
+			const shell = new Shell(shellConfig);
+			shell.launch(fitShellPositionInBoundsH(Math.random()), 0.35 + Math.random() * 0.48);
+		}, 450 + i * 240);
+	}
+	
+	setTimeout(() => {
+		grandFinaleActive = false;
+	}, 450 + totalBursts * 240 + 800);
+}
+
+// Single source of truth for dynamic New Year year & mode:
+// 1 Jan – 31 Jan → Celebration Mode ("Welcome <year>!", countdown hidden)
+// 1 Feb – 31 Dec → Countdown Mode (counts down to 1 Jan <year + 1>)
+function getNewYearContext(now = new Date()) {
+	const year = now.getFullYear();
+	const isCelebrationMonth = now.getMonth() === 0; // January
+	const displayYear = isCelebrationMonth ? year : year + 1;
+	const targetTime = new Date(year + 1, 0, 1, 0, 0, 0).getTime();
+	return { displayYear, targetTime, isCelebrationMonth };
+}
+
+function applyDynamicYear(year) {
+	document.querySelectorAll('[data-year]').forEach(el => {
+		el.textContent = String(year);
+	});
+}
+
+// Personalized ?to=Name greeting
+let currentRecipientName = '';
+function sanitizeRecipientName(raw) {
+	if (!raw) return '';
+	return String(raw).trim().replace(/\s+/g, ' ').slice(0, 32);
+}
+
+function applyRecipientGreeting() {
+	const params = new URLSearchParams(window.location.search);
+	const name = sanitizeRecipientName(params.get('to'));
+	currentRecipientName = name;
+	if (name && appNodes.greetingTitleText) {
+		appNodes.greetingTitleText.textContent = `Happy New Year, ${name}`;
+		document.title = `✨ Happy New Year, ${name}! ✨`;
+	}
+	if (name && appNodes.welcomeIntroTitle) {
+		appNodes.welcomeIntroTitle.textContent = `A Special Wish For ${name}`;
+	}
+}
+
+// 1-Tap Luxury Welcome Intro (auto-unlocks audio cleanly)
+function initWelcomeIntro() {
+	if (!appNodes.welcomeIntro) {
+		initTapHint();
+		return;
+	}
+	const dismissIntro = (enableSound) => {
+		appNodes.welcomeIntro.classList.add('closing');
+		if (enableSound) {
+			toggleSound(true);
+			setTimeout(() => soundManager.playChime('intro'), 120);
+			haptic([14, 24, 18]);
+		}
+		setTimeout(() => {
+			if (appNodes.welcomeIntro && appNodes.welcomeIntro.parentNode) {
+				appNodes.welcomeIntro.remove();
+			}
+			initTapHint();
+		}, 680);
+		// Celebratory opening burst right as curtain lifts
+		setTimeout(() => {
+			if (isRunning()) {
+				seqPyramid();
+			}
+		}, 280);
+	};
+	
+	if (appNodes.welcomeOpenBtn) {
+		appNodes.welcomeOpenBtn.addEventListener('click', () => dismissIntro(true));
+	}
+	if (appNodes.welcomeSkipBtn) {
+		appNodes.welcomeSkipBtn.addEventListener('click', () => dismissIntro(false));
+	}
+}
+
+// Floating Wish Lantern modal logic
+function initLanternModal() {
+	if (!appNodes.lanternReleaseBtn || !appNodes.lanternWishInput) return;
+	const release = () => {
+		const { displayYear } = getNewYearContext();
+		const wish = sanitizeRecipientName(appNodes.lanternWishInput.value) || `May ${displayYear} shine bright`;
+		appNodes.lanternWishInput.value = '';
+		toggleLantern(false);
+		hideTapHint();
+		skyBackdrop.spawnLantern(wish);
+		soundManager.playLanternWhoosh();
+		soundManager.playChime('lantern');
+		haptic(18);
+	};
+	appNodes.lanternReleaseBtn.addEventListener('click', release);
+	appNodes.lanternWishInput.addEventListener('keydown', (e) => {
+		if (e.key === 'Enter') {
+			e.preventDefault();
+			release();
+		}
+	});
+}
+
+// Generate & download a crisp 9:16 WhatsApp Status / IG Story PNG card
+async function downloadStatusCard(rawName) {
+	const name = sanitizeRecipientName(rawName || currentRecipientName);
+	if (document.fonts && document.fonts.ready) {
+		try {
+			await document.fonts.ready;
+		} catch (e) {}
+	}
+	const W = 1080;
+	const H = 1920;
+	const canvas = document.createElement('canvas');
+	canvas.width = W;
+	canvas.height = H;
+	const ctx = canvas.getContext('2d');
+	
+	// Deep midnight sky gradient
+	const bg = ctx.createLinearGradient(0, 0, 0, H);
+	bg.addColorStop(0, '#02040b');
+	bg.addColorStop(0.5, '#070e28');
+	bg.addColorStop(0.84, '#13193b');
+	bg.addColorStop(1, '#040710');
+	ctx.fillStyle = bg;
+	ctx.fillRect(0, 0, W, H);
+	
+	// Horizon warm mist glow
+	const horizon = ctx.createRadialGradient(W / 2, H * 0.88, 20, W / 2, H * 0.88, W * 0.72);
+	horizon.addColorStop(0, 'rgba(255, 195, 90, 0.16)');
+	horizon.addColorStop(1, 'rgba(255, 195, 90, 0)');
+	ctx.fillStyle = horizon;
+	ctx.fillRect(0, H * 0.55, W, H * 0.45);
+	
+	// Twinkling stars
+	for (let i = 0; i < 120; i++) {
+		const sx = Math.random() * W;
+		const sy = Math.random() * H * 0.82;
+		const sr = Math.random() < 0.1 ? 3 : 1 + Math.random() * 1.8;
+		ctx.globalAlpha = 0.25 + Math.random() * 0.7;
+		ctx.fillStyle = Math.random() < 0.5 ? '#fff8df' : '#dcebff';
+		ctx.beginPath();
+		ctx.arc(sx, sy, sr, 0, PI_2);
+		ctx.fill();
+	}
+	ctx.globalAlpha = 1;
+	
+	// Crescent moon top-left (uses real telescope PNG on http/https)
+	ctx.save();
+	ctx.translate(150, 190);
+	ctx.shadowColor = 'rgba(255, 224, 130, 0.55)';
+	ctx.shadowBlur = 40;
+	if (window.location.protocol !== 'file:' && moonSprite.complete && moonSprite.naturalWidth > 0) {
+		ctx.rotate(-0.18);
+		ctx.drawImage(moonSprite, -66, -66, 132, 132);
+	} else {
+		ctx.fillStyle = '#f8e2a0';
+		ctx.beginPath();
+		ctx.arc(0, 0, 48, 0, PI_2);
+		ctx.fill();
+		ctx.shadowBlur = 0;
+		ctx.fillStyle = '#040819';
+		ctx.beginPath();
+		ctx.arc(20, -14, 42, 0, PI_2);
+		ctx.fill();
+	}
+	ctx.restore();
+	
+	// Subtle floating real lanterns on the status card (http/https)
+	if (window.location.protocol !== 'file:' && lanternSprite.complete && lanternSprite.naturalWidth > 0) {
+		ctx.save();
+		ctx.globalAlpha = 0.88;
+		ctx.drawImage(lanternSprite, 860, 1380, 68, 96);
+		ctx.globalAlpha = 0.55;
+		ctx.drawImage(lanternSprite, 160, 1460, 42, 60);
+		ctx.restore();
+	}
+	
+	// Decorative themed fireworks bursts
+	const theme = COLOR_THEMES[themeSelector()] || COLOR_THEMES['royal-gold'];
+	function drawBurst(cx, cy, radius, color, rays) {
+		const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, radius * 1.15);
+		glow.addColorStop(0, 'rgba(255, 240, 190, 0.26)');
+		glow.addColorStop(1, 'rgba(255, 210, 120, 0)');
+		ctx.fillStyle = glow;
+		ctx.beginPath();
+		ctx.arc(cx, cy, radius * 1.15, 0, PI_2);
+		ctx.fill();
+		for (let i = 0; i < rays; i++) {
+			const ang = (i / rays) * PI_2 + Math.random() * 0.08;
+			const len = radius * (0.58 + Math.random() * 0.45);
+			const x2 = cx + Math.cos(ang) * len;
+			const y2 = cy + Math.sin(ang) * len + 18;
+			const lg = ctx.createLinearGradient(cx, cy, x2, y2);
+			lg.addColorStop(0, 'rgba(255,255,255,0)');
+			lg.addColorStop(0.55, color);
+			lg.addColorStop(1, '#fff8dc');
+			ctx.strokeStyle = lg;
+			ctx.lineWidth = 3.2;
+			ctx.lineCap = 'round';
+			ctx.beginPath();
+			ctx.moveTo(cx + Math.cos(ang) * 18, cy + Math.sin(ang) * 18);
+			ctx.lineTo(x2, y2);
+			ctx.stroke();
+		}
+	}
+	drawBurst(230, 420, 260, theme.colors[0], 42);
+	drawBurst(850, 360, 290, theme.colors[1 % theme.colors.length], 46);
+	drawBurst(180, 1340, 210, theme.colors[2 % theme.colors.length], 34);
+	drawBurst(880, 1290, 240, theme.colors[0], 38);
+	
+	// Centered luxury typography
+	const { displayYear } = getNewYearContext();
+	const spacedYear = String(displayYear).split('').join(' ');
+	ctx.textAlign = 'center';
+	ctx.fillStyle = '#ffe89a';
+	ctx.font = '600 38px Cinzel, Georgia, serif';
+	ctx.fillText(`—  ${spacedYear}  —`, W / 2, 740);
+	
+	const titleGrad = ctx.createLinearGradient(0, 790, 0, 960);
+	titleGrad.addColorStop(0, '#fff9d6');
+	titleGrad.addColorStop(0.5, '#ffd700');
+	titleGrad.addColorStop(1, '#e09c00');
+	ctx.fillStyle = titleGrad;
+	ctx.shadowColor = 'rgba(255, 200, 60, 0.45)';
+	ctx.shadowBlur = 32;
+	ctx.font = '400 132px "Great Vibes", Georgia, serif';
+	ctx.fillText('Happy New Year', W / 2, 910, W - 100);
+	if (name) {
+		ctx.font = '400 112px "Great Vibes", Georgia, serif';
+		ctx.fillText(name, W / 2, 1035, W - 120);
+	}
+	ctx.shadowBlur = 0;
+	
+	const msgY = name ? 1135 : 1040;
+	ctx.fillStyle = 'rgba(255, 248, 225, 0.92)';
+	ctx.font = '300 36px Poppins, Arial, sans-serif';
+	ctx.fillText('May this year shine brighter than ever!', W / 2, msgY);
+	
+	const divY = msgY + 75;
+	const divGrad = ctx.createLinearGradient(W / 2 - 180, divY, W / 2 + 180, divY);
+	divGrad.addColorStop(0, 'rgba(255,215,0,0)');
+	divGrad.addColorStop(0.5, 'rgba(255,215,0,0.85)');
+	divGrad.addColorStop(1, 'rgba(255,215,0,0)');
+	ctx.strokeStyle = divGrad;
+	ctx.lineWidth = 2;
+	ctx.beginPath();
+	ctx.moveTo(W / 2 - 180, divY);
+	ctx.lineTo(W / 2 + 180, divY);
+	ctx.stroke();
+	
+	ctx.fillStyle = 'rgba(207, 239, 255, 0.9)';
+	ctx.font = '400 30px Poppins, Arial, sans-serif';
+	ctx.fillText('—  RAKESH KUSHWAHA  —', W / 2, divY + 74);
+	
+	// Minimal skyline + water at bottom
+	ctx.fillStyle = '#040712';
+	const skylineY = H - 150;
+	ctx.fillRect(0, skylineY + 60, W, 90);
+	for (let x = 0; x < W; x += 64) {
+		const bh = 40 + ((x * 37) % 120);
+		ctx.fillRect(x, skylineY + 60 - bh, 56, bh);
+		if (bh > 80) {
+			ctx.fillStyle = 'rgba(255, 218, 130, 0.55)';
+			ctx.fillRect(x + 14, skylineY + 60 - bh + 22, 6, 8);
+			ctx.fillRect(x + 34, skylineY + 60 - bh + 44, 6, 8);
+			ctx.fillStyle = '#040712';
+		}
+	}
+	const waterGrad = ctx.createLinearGradient(0, H - 90, 0, H);
+	waterGrad.addColorStop(0, '#0a1228');
+	waterGrad.addColorStop(1, '#02040a');
+	ctx.fillStyle = waterGrad;
+	ctx.fillRect(0, H - 90, W, 90);
+	
+	const slug = name ? `-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}` : '';
+	const link = document.createElement('a');
+	link.download = `happy-new-year-${displayYear}${slug}.png`;
+	link.href = canvas.toDataURL('image/png');
+	document.body.appendChild(link);
+	link.click();
+	document.body.removeChild(link);
+}
+
+// Share modal logic
+let copyResetTimer = null;
+let downloadResetTimer = null;
+function buildShareUrl(rawName) {
+	const name = sanitizeRecipientName(rawName);
+	const base = window.location.href.split('?')[0].split('#')[0];
+	if (!name) return base;
+	return `${base}?to=${encodeURIComponent(name)}`;
+}
+
+function updateSharePreview() {
+	if (!appNodes.shareNameInput) return;
+	const name = sanitizeRecipientName(appNodes.shareNameInput.value);
+	const url = buildShareUrl(name);
+	if (appNodes.sharePreviewText) {
+		appNodes.sharePreviewText.textContent = name ? `Happy New Year, ${name}` : 'Happy New Year';
+	}
+	if (appNodes.shareUrlPreview) {
+		appNodes.shareUrlPreview.textContent = url;
+	}
+}
+
+function copyTextFallback(text) {
+	const ta = document.createElement('textarea');
+	ta.value = text;
+	ta.setAttribute('readonly', '');
+	ta.style.position = 'fixed';
+	ta.style.opacity = '0';
+	document.body.appendChild(ta);
+	ta.select();
+	try {
+		document.execCommand('copy');
+	} catch (e) {}
+	document.body.removeChild(ta);
+}
+
+function initShareModal() {
+	if (!appNodes.shareNameInput) return;
+	appNodes.shareNameInput.addEventListener('input', updateSharePreview);
+	
+	appNodes.shareCopyBtn.addEventListener('click', () => {
+		const url = buildShareUrl(appNodes.shareNameInput.value);
+		const onCopied = () => {
+			appNodes.shareCopyBtn.classList.add('copied');
+			const useEl = appNodes.shareCopyBtn.querySelector('use');
+			const labelEl = appNodes.shareCopyBtn.querySelector('span');
+			if (useEl) {
+				useEl.setAttribute('href', '#icon-check');
+				useEl.setAttribute('xlink:href', '#icon-check');
+			}
+			if (labelEl) labelEl.textContent = 'Copied!';
+			clearTimeout(copyResetTimer);
+			copyResetTimer = setTimeout(() => {
+				appNodes.shareCopyBtn.classList.remove('copied');
+				if (useEl) {
+					useEl.setAttribute('href', '#icon-copy');
+					useEl.setAttribute('xlink:href', '#icon-copy');
+				}
+				if (labelEl) labelEl.textContent = 'Copy Link';
+			}, 2000);
+		};
+		
+		if (navigator.clipboard && navigator.clipboard.writeText) {
+			navigator.clipboard.writeText(url).then(onCopied, () => {
+				copyTextFallback(url);
+				onCopied();
+			});
+		} else {
+			copyTextFallback(url);
+			onCopied();
+		}
+	});
+	
+	appNodes.shareWhatsappBtn.addEventListener('click', () => {
+		const name = sanitizeRecipientName(appNodes.shareNameInput.value);
+		const url = buildShareUrl(name);
+		const { displayYear } = getNewYearContext();
+		const wish = name
+			? `✨ Happy New Year ${displayYear}, ${name}! ✨\nMay this year shine brighter than ever! Tap below for a little surprise 🎆\n${url}`
+			: `✨ Happy New Year ${displayYear}! ✨\nMay this year shine brighter than ever! Tap below for a little surprise 🎆\n${url}`;
+		window.open(`https://wa.me/?text=${encodeURIComponent(wish)}`, '_blank', 'noopener,noreferrer');
+	});
+	
+	if (appNodes.shareDownloadBtn) {
+		appNodes.shareDownloadBtn.addEventListener('click', async () => {
+			const labelEl = appNodes.shareDownloadBtn.querySelector('span');
+			const useEl = appNodes.shareDownloadBtn.querySelector('use');
+			await downloadStatusCard(appNodes.shareNameInput.value);
+			appNodes.shareDownloadBtn.classList.add('copied');
+			if (useEl) {
+				useEl.setAttribute('href', '#icon-check');
+				useEl.setAttribute('xlink:href', '#icon-check');
+			}
+			if (labelEl) labelEl.textContent = 'Card Saved!';
+			clearTimeout(downloadResetTimer);
+			downloadResetTimer = setTimeout(() => {
+				appNodes.shareDownloadBtn.classList.remove('copied');
+				if (useEl) {
+					useEl.setAttribute('href', '#icon-download');
+					useEl.setAttribute('xlink:href', '#icon-download');
+				}
+				if (labelEl) labelEl.textContent = 'Download Status Card (9:16)';
+			}, 2200);
+		});
+	}
+	
+	updateSharePreview();
+}
+
+// Live countdown to next Jan 1, 00:00:00 local time
+// Full January (1–31 Jan) stays in Celebration Mode ("Welcome <year>!")
+function initCountdown() {
+	if (!appNodes.countdownGrid || !appNodes.countdownDone) return;
+	const { displayYear, targetTime, isCelebrationMonth } = getNewYearContext();
+	const dayMs = 86400000;
+	const seasonStart = new Date(displayYear - 1, 1, 1, 0, 0, 0).getTime(); // Feb 1
+	let wasCountingDown = false;
+	let timerId = null;
+	let lastSecStr = '';
+	
+	function pad(n) {
+		return n < 10 ? '0' + n : String(n);
+	}
+	
+	function enterCelebration(year, crossedMidnight) {
+		applyDynamicYear(year);
+		appNodes.countdownGrid.classList.add('remove');
+		if (appNodes.countdownProgress) appNodes.countdownProgress.classList.add('remove');
+		if (appNodes.countdown) appNodes.countdown.classList.remove('final-minute');
+		appNodes.countdownDone.classList.remove('remove');
+		if (appNodes.greetingMsg) {
+			appNodes.greetingMsg.textContent = `Welcome ${year}! May it shine brighter than ever!`;
+		}
+		if (crossedMidnight) {
+			triggerGrandFinale(true);
+		}
+		if (timerId) {
+			clearInterval(timerId);
+			timerId = null;
+		}
+	}
+	
+	if (isCelebrationMonth) {
+		enterCelebration(displayYear, false);
+		return;
+	}
+	
+	function tick() {
+		const now = Date.now();
+		const diff = targetTime - now;
+		if (diff <= 0) {
+			const celebrationYear = new Date(now).getFullYear();
+			enterCelebration(celebrationYear, wasCountingDown);
+			wasCountingDown = false;
+			return;
+		}
+		
+		wasCountingDown = true;
+		const totalSec = Math.floor(diff / 1000);
+		const days = Math.floor(totalSec / 86400);
+		const hours = Math.floor((totalSec % 86400) / 3600);
+		const minutes = Math.floor((totalSec % 3600) / 60);
+		const seconds = totalSec % 60;
+		const secStr = pad(seconds);
+		
+		if (appNodes.countdownDaysWrap && appNodes.countdownDaysSep) {
+			const showDays = days > 0;
+			appNodes.countdownDaysWrap.classList.toggle('remove', !showDays);
+			appNodes.countdownDaysSep.classList.toggle('remove', !showDays);
+		}
+		if (appNodes.countdownDays) appNodes.countdownDays.textContent = pad(days);
+		if (appNodes.countdownHours) appNodes.countdownHours.textContent = pad(hours);
+		if (appNodes.countdownMinutes) appNodes.countdownMinutes.textContent = pad(minutes);
+		if (appNodes.countdownSeconds) {
+			appNodes.countdownSeconds.textContent = secStr;
+			if (lastSecStr && lastSecStr !== secStr) {
+				appNodes.countdownSeconds.classList.remove('tick');
+				void appNodes.countdownSeconds.offsetWidth;
+				appNodes.countdownSeconds.classList.add('tick');
+			}
+			lastSecStr = secStr;
+		}
+		if (appNodes.countdown) {
+			appNodes.countdown.classList.toggle('final-minute', diff <= 60000);
+		}
+		if (appNodes.countdownProgressFill) {
+			const span = diff <= dayMs ? dayMs : Math.max(1, targetTime - seasonStart);
+			const pct = MyMath.clamp((1 - diff / span) * 100, 0, 100);
+			appNodes.countdownProgressFill.style.width = pct.toFixed(1) + '%';
+		}
+	}
+	
+	tick();
+	if (Date.now() < targetTime) {
+		timerId = setInterval(tick, 1000);
+	}
+}
+
+function initTapHint() {
+	setTimeout(hideTapHint, 6800);
+}
+
+
+
+
 // Kick things off.
 
 function setLoadingStatus(status) {
-	document.querySelector('.loading-init__status').textContent = status;
+	const el = document.querySelector('.loading-init__status');
+	if (el) el.textContent = status;
 }
 
 // CodePen profile header doesn't need audio, just initialize.
 if (IS_HEADER) {
 	init();
 } else {
-	// Allow status to render, then preload assets and start app.
-	setLoadingStatus('RAKESH.WEBSITE');
+	setLoadingStatus('Lighting up the sky...');
 	setTimeout(() => {
 		soundManager.preload()
-		.then(
-			init,
-			reason => {
-				// Codepen preview doesn't like to load the audio, so just init to fix the preview for now.
-				init();
-				// setLoadingStatus('Error Loading Audio');
-				return Promise.reject(reason);
-			}
-		);
+		.then(init, init);
 	}, 0);
 }

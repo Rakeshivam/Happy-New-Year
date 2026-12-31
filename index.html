@@ -3,175 +3,462 @@
 
 <head>
 	<meta charset="UTF-8">
-	<title>✨ Happy New Year! ✨</title>
-	<meta name="description" content="May this year shine brighter than ever!">
-	<meta property="og:title" content="✨ Happy New Year! ✨">
-	<meta property="og:description" content="May this year shine brighter than ever!">
-	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+	<title>✨ Happy New Year ✨</title>
+	<meta name="description" content="May this year shine brighter than ever! Wishing you a magical New Year.">
+	<meta property="og:type" content="website">
+	<meta property="og:title" content="✨ Happy New Year ✨">
+	<meta property="og:description" content="May this year shine brighter than ever! Tap to celebrate with fireworks.">
+	<meta property="og:image" content="./og-image.jpg">
+	<meta name="twitter:card" content="summary_large_image">
+	<meta name="twitter:title" content="✨ Happy New Year ✨">
+	<meta name="twitter:description" content="May this year shine brighter than ever!">
+	<meta name="twitter:image" content="./og-image.jpg">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 	<meta name="mobile-web-app-capable" content="yes">
 	<meta name="apple-mobile-web-app-capable" content="yes">
-	<meta name="theme-color" content="#000000">
-	<link rel="shortcut icon" type="image/png"
-		href="https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/firework-burst-icon-v2.png">
-	<link rel="icon" type="image/png"
-		href="https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/firework-burst-icon-v2.png">
-	<link rel="apple-touch-icon-precomposed"
-		href="https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/firework-burst-icon-v2.png">
-	<meta name="msapplication-TileColor" content="#000000">
-	<meta name="msapplication-TileImage"
-		content="https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/firework-burst-icon-v2.png">
-	<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@300;400;500&family=Russo+One&display=swap" rel="stylesheet">
+	<meta name="theme-color" content="#040712">
+	<link rel="icon" type="image/svg+xml"
+		href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23050a1a'/%3E%3Cg stroke='%23ffd700' stroke-width='3' stroke-linecap='round'%3E%3Cline x1='32' y1='8' x2='32' y2='20'/%3E%3Cline x1='32' y1='44' x2='32' y2='56'/%3E%3Cline x1='8' y1='32' x2='20' y2='32'/%3E%3Cline x1='44' y1='32' x2='56' y2='32'/%3E%3Cline x1='15' y1='15' x2='23' y2='23'/%3E%3Cline x1='41' y1='41' x2='49' y2='49'/%3E%3Cline x1='49' y1='15' x2='41' y2='23'/%3E%3Cline x1='23' y1='41' x2='15' y2='49'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='4.5' fill='%23fff6cc'/%3E%3C/svg%3E">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Great+Vibes&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
 	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/meyer-reset/2.0/reset.min.css">
 	<link rel="stylesheet" href="./style.css">
-
 </head>
 
 <body>
-	<!-- partial:index.partial.html -->
 	<!-- SVG Spritesheet -->
-	<div style="height: 0; width: 0; position: absolute; visibility: hidden;">
+	<div class="svg-sprites" aria-hidden="true">
 		<svg xmlns="http://www.w3.org/2000/svg">
 			<symbol id="icon-play" viewBox="0 0 24 24">
-				<path d="M8 5v14l11-7z" />
+				<path d="M8 5.14v13.72L19 12 8 5.14z" />
 			</symbol>
 			<symbol id="icon-pause" viewBox="0 0 24 24">
-				<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+				<path d="M6.5 5h3.5v14H6.5V5zm7.5 0h3.5v14H14V5z" />
 			</symbol>
 			<symbol id="icon-close" viewBox="0 0 24 24">
-				<path
-					d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+				<path d="M18.3 5.71L12 12l6.3 6.29-1.41 1.42L10.59 13.4 4.29 19.71 2.88 18.3 9.17 12 2.88 5.71 4.29 4.29l6.3 6.3 6.29-6.3z" transform="translate(1.4,0)" />
 			</symbol>
 			<symbol id="icon-settings" viewBox="0 0 24 24">
-				<path
-					d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zM12 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z" />
+				<path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.1 7.1 0 0 0-1.63-.94l-.36-2.54A.49.49 0 0 0 13.9 2h-3.8a.49.49 0 0 0-.49.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.61.22L2.7 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.61.22l2.39-.96c.5.4 1.05.71 1.63.94l.36 2.54c.04.24.25.42.49.42h3.8c.24 0 .45-.18.49-.42l.36-2.54c.58-.23 1.13-.54 1.63-.94l2.39.96c.22.09.48 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" />
 			</symbol>
 			<symbol id="icon-sound-on" viewBox="0 0 24 24">
-				<path
-					d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" />
+				<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" />
 			</symbol>
 			<symbol id="icon-sound-off" viewBox="0 0 24 24">
-				<path
-					d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z" />
+				<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z" />
+			</symbol>
+			<symbol id="icon-finale" viewBox="0 0 24 24">
+				<path d="M12 2l1.85 6.15L20 10l-6.15 1.85L12 18l-1.85-6.15L4 10l6.15-1.85L12 2zm6.5 13l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9.9-2.6zM5.5 3l.6 1.9L8 5.5l-1.9.6L5.5 8l-.6-1.9L3 5.5l1.9-.6L5.5 3z" />
+			</symbol>
+			<symbol id="icon-lantern" viewBox="0 0 24 24">
+				<path d="M9 3h6l1 2H8l1-2zm-2 4c0-.55.45-1 1-1h8c.55 0 1 .45 1 1v1c1.2 1.15 2 3 2 5.2 0 2.5-.95 4.65-2.45 5.8H7.45C5.95 17.85 5 15.7 5 13.2 5 11 5.8 9.15 7 8V7zm5 3.2c-1.1 0-2 1.25-2 2.8s.9 2.8 2 2.8 2-1.25 2-2.8-.9-2.8-2-2.8zM9 20h6v1.5H9V20z" />
+			</symbol>
+			<symbol id="icon-share" viewBox="0 0 24 24">
+				<path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 0 0 21 5a3 3 0 1 0-5.91.7l-7.05 4.11a3 3 0 1 0 0 4.38l7.12 4.16c-.05.21-.08.43-.08.65a2.92 2.92 0 1 0 2.92-2.92z" />
+			</symbol>
+			<symbol id="icon-fullscreen" viewBox="0 0 24 24">
+				<path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" />
+			</symbol>
+			<symbol id="icon-fullscreen-exit" viewBox="0 0 24 24">
+				<path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z" />
+			</symbol>
+			<symbol id="icon-copy" viewBox="0 0 24 24">
+				<path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z" />
+			</symbol>
+			<symbol id="icon-check" viewBox="0 0 24 24">
+				<path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+			</symbol>
+			<symbol id="icon-reset" viewBox="0 0 24 24">
+				<path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+			</symbol>
+			<symbol id="icon-download" viewBox="0 0 24 24">
+				<path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
+			</symbol>
+			<symbol id="icon-whatsapp" viewBox="0 0 24 24">
+				<path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.15h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.22 8.22 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.69 8.23-8.23 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.7-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.42h-.48c-.17 0-.43.06-.66.31-.23.25-.87.85-.87 2.07s.89 2.4 1.01 2.57c.12.17 1.75 2.67 4.24 3.74.59.26 1.06.41 1.42.52.6.19 1.14.16 1.57.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.08.14-1.18-.06-.1-.23-.17-.48-.29z" />
 			</symbol>
 		</svg>
 	</div>
 
 	<!-- App -->
 	<div class="container">
+		<!-- Luxury Loader -->
 		<div class="loading-init">
-			<div class="loading-init__header">Loading</div>
-			<div class="loading-init__status">Rakesh Kushwaha</div>
-		</div>
-
-		<!-- Happy New Year Greeting -->
-		<div class="new-year-greeting">
-			<h1 class="greeting-title">
-				<span class="greeting-sparkle" aria-hidden="true">✦</span>
-				<span class="greeting-title-text">Happy New Year</span>
-				<span class="greeting-sparkle" aria-hidden="true">✦</span>
-			</h1>
-			<p class="greeting-msg">May this year shine brighter than ever!</p>
-			<div class="greeting-divider" aria-hidden="true"></div>
-			<a class="my-name" href="https://www.instagram.com/rakeshkushwaha.in" target="_blank" rel="noopener noreferrer">
-				— Rakesh Kushwaha
-			</a>
+			<div class="loader-ring" aria-hidden="true"></div>
+			<div class="loading-init__header">Happy New Year</div>
+			<div class="loading-init__status">Lighting up the sky...</div>
 		</div>
 
 		<div class="stage-container remove">
 			<div class="canvas-container">
+				<canvas id="sky-canvas"></canvas>
+				<div id="sky-tint" aria-hidden="true"></div>
 				<canvas id="trails-canvas"></canvas>
 				<canvas id="main-canvas"></canvas>
 			</div>
-			<div class="controls">
-				<div class="btn pause-btn">
-					<svg fill="white" width="24" height="24">
-						<use href="#icon-pause" xlink:href="#icon-pause"></use>
+
+			<!-- Photorealistic Crescent Moon (Balances Top-Right Controls) -->
+			<div class="crescent-moon" aria-hidden="true">
+				<img src="./moon-real.png" alt="" class="moon-img" draggable="false">
+			</div>
+
+			<!-- 2-Layer Harbor City Skyline & Shimmering Water Reflection -->
+			<div class="harbor" aria-hidden="true">
+				<div class="skyline">
+					<svg viewBox="0 44 1440 116" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+						<defs>
+							<linearGradient id="skyline-back-grad" x1="0" y1="0" x2="0" y2="1">
+								<stop offset="0%" stop-color="#132044" stop-opacity="0.72" />
+								<stop offset="100%" stop-color="#070d20" stop-opacity="0.9" />
+							</linearGradient>
+							<linearGradient id="skyline-front-grad" x1="0" y1="0" x2="0" y2="1">
+								<stop offset="0%" stop-color="#080e1f" />
+								<stop offset="100%" stop-color="#02040a" />
+							</linearGradient>
+						</defs>
+						<g transform="translate(0, 160) scale(1, 0.72) translate(0, -160)">
+						<!-- Distant Misty Skyline Layer -->
+						<path fill="url(#skyline-back-grad)" d="M0,160 L0,118 L24,118 L24,98 L48,98 L48,112 L72,112 L72,86 L96,86 L96,74 L108,74 L108,86 L128,86 L128,110 L164,110 L164,78 L188,78 L188,58 L194,58 L194,40 L198,58 L206,58 L206,84 L238,84 L238,108 L272,108 L272,92 L300,92 L300,66 L326,66 L326,96 L354,96 L354,82 L386,82 L386,112 L420,112 L420,64 L444,64 L444,44 L452,44 L452,64 L474,64 L474,104 L512,104 L512,78 L544,78 L544,94 L578,94 L578,60 L608,60 L608,42 L614,22 L620,42 L620,60 L646,60 L646,98 L684,98 L684,72 L718,72 L718,90 L752,90 L752,62 L782,62 L782,46 L810,46 L810,82 L846,82 L846,104 L882,104 L882,66 L916,66 L916,52 L926,52 L926,66 L952,66 L952,96 L986,96 L986,74 L1022,74 L1022,42 L1042,42 L1048,18 L1054,42 L1068,42 L1068,84 L1106,84 L1106,108 L1138,108 L1138,76 L1168,76 L1168,58 L1196,58 L1196,92 L1232,92 L1232,110 L1266,110 L1266,70 L1296,70 L1296,52 L1318,52 L1318,86 L1352,86 L1352,106 L1388,106 L1388,80 L1418,80 L1418,100 L1440,100 L1440,160 Z" />
+						<!-- Foreground Crisp Skyline Layer with Spires & Dome -->
+						<path fill="url(#skyline-front-grad)" d="M0,160 L0,128 L34,128 L34,104 L58,104 L58,118 L86,118 L86,92 L114,92 L114,122 L144,122 L144,100 L166,100 L166,80 L176,72 L186,80 L186,100 L212,100 L212,126 L246,126 L246,96 L282,96 L282,114 L314,114 L314,76 L332,76 L338,54 L344,76 L346,32 L348,54 L350,76 L368,76 L368,116 L406,116 L406,96 L438,96 L438,124 L476,124 L476,84 L506,84 L506,106 L538,106 L538,88 L564,88 C564,66 594,66 594,88 L616,88 L616,118 L652,118 L652,92 L688,92 L688,58 L708,58 L708,42 L714,42 L714,16 L718,42 L724,42 L724,58 L744,58 L744,104 L782,104 L782,124 L816,124 L816,86 L848,86 L848,108 L886,108 L886,78 L918,78 L918,112 L956,112 L956,94 L992,94 L992,122 L1030,122 L1030,72 L1056,72 L1062,52 L1068,72 L1092,72 L1092,108 L1128,108 L1128,88 L1162,88 L1162,120 L1200,120 L1200,82 L1234,82 L1234,62 L1242,42 L1250,62 L1250,82 L1274,82 L1274,116 L1310,116 L1310,92 L1346,92 L1346,122 L1382,122 L1382,102 L1414,102 L1414,126 L1440,126 L1440,160 Z" />
+						<!-- Warm Lit Windows -->
+						<g fill="#ffda82" opacity="0.62">
+							<rect x="94" y="102" width="2.5" height="3" />
+							<rect x="102" y="110" width="2.5" height="3" />
+							<rect x="174" y="88" width="2.5" height="3" />
+							<rect x="156" y="112" width="2.5" height="3" />
+							<rect x="256" y="106" width="2.5" height="3" />
+							<rect x="266" y="116" width="2.5" height="3" />
+							<rect x="324" y="86" width="2.5" height="3" />
+							<rect x="336" y="96" width="2.5" height="3" />
+							<rect x="352" y="88" width="2.5" height="3" />
+							<rect x="356" y="108" width="2.5" height="3" />
+							<rect x="486" y="96" width="2.5" height="3" />
+							<rect x="494" y="112" width="2.5" height="3" />
+							<rect x="576" y="98" width="2.5" height="3" />
+							<rect x="664" y="104" width="2.5" height="3" />
+							<rect x="698" y="68" width="2.5" height="3" />
+							<rect x="712" y="68" width="2.5" height="3" />
+							<rect x="726" y="78" width="2.5" height="3" />
+							<rect x="706" y="94" width="2.5" height="3" />
+							<rect x="722" y="108" width="2.5" height="3" />
+							<rect x="826" y="98" width="2.5" height="3" />
+							<rect x="896" y="90" width="2.5" height="3" />
+							<rect x="904" y="104" width="2.5" height="3" />
+							<rect x="968" y="106" width="2.5" height="3" />
+							<rect x="1042" y="82" width="2.5" height="3" />
+							<rect x="1056" y="96" width="2.5" height="3" />
+							<rect x="1074" y="86" width="2.5" height="3" />
+							<rect x="1140" y="100" width="2.5" height="3" />
+							<rect x="1212" y="92" width="2.5" height="3" />
+							<rect x="1238" y="74" width="2.5" height="3" />
+							<rect x="1256" y="100" width="2.5" height="3" />
+							<rect x="1322" y="104" width="2.5" height="3" />
+							<rect x="1394" y="114" width="2.5" height="3" />
+						</g>
+						<g fill="#fff0c8" opacity="0.36">
+							<rect x="44" y="116" width="2.5" height="3" />
+							<rect x="100" y="132" width="2.5" height="3" />
+							<rect x="180" y="120" width="2.5" height="3" />
+							<rect x="330" y="128" width="2.5" height="3" />
+							<rect x="418" y="110" width="2.5" height="3" />
+							<rect x="550" y="112" width="2.5" height="3" />
+							<rect x="716" y="124" width="2.5" height="3" />
+							<rect x="834" y="126" width="2.5" height="3" />
+							<rect x="1064" y="126" width="2.5" height="3" />
+							<rect x="1224" y="118" width="2.5" height="3" />
+							<rect x="1332" y="128" width="2.5" height="3" />
+						</g>
+						<!-- Subtle Blinking Red Aviation Beacons (ry compensated for 0.72 vertical scale) -->
+						<ellipse class="beacon beacon--1" cx="346" cy="30" rx="2.6" ry="3.6" fill="#ff3b5c" />
+						<ellipse class="beacon beacon--2" cx="716" cy="14" rx="2.8" ry="3.9" fill="#ff3b5c" />
+						<ellipse class="beacon beacon--3" cx="1242" cy="40" rx="2.6" ry="3.6" fill="#ff3b5c" />
+						</g>
 					</svg>
 				</div>
-				<div class="btn sound-btn">
-					<svg fill="white" width="24" height="24">
-						<use href="#icon-sound-off" xlink:href="#icon-sound-off"></use>
-					</svg>
+				<canvas id="water-canvas"></canvas>
+			</div>
+
+			<!-- Happy New Year Hero Greeting -->
+			<div class="new-year-greeting">
+				<div class="greeting-year">
+					<span class="greeting-year__line" aria-hidden="true"></span>
+					<span class="greeting-year__text" data-year></span>
+					<span class="greeting-year__line" aria-hidden="true"></span>
 				</div>
-				<div class="btn settings-btn">
-					<svg fill="white" width="24" height="24">
-						<use href="#icon-settings" xlink:href="#icon-settings"></use>
-					</svg>
+				<h1 class="greeting-title">
+					<span class="greeting-sparkle" aria-hidden="true">✦</span>
+					<span class="greeting-title-text">Happy New Year</span>
+					<span class="greeting-sparkle" aria-hidden="true">✦</span>
+				</h1>
+				<p class="greeting-msg">May this year shine brighter than ever!</p>
+				<div class="greeting-divider" aria-hidden="true">
+					<span class="greeting-divider__diamond">◆</span>
+				</div>
+				<a class="my-name" href="https://www.instagram.com/rakeshkushwaha.in" target="_blank" rel="noopener noreferrer">
+					Rakesh Kushwaha
+				</a>
+
+				<!-- Live Countdown to New Year -->
+				<div class="countdown" aria-live="off">
+					<div class="countdown-grid">
+						<div class="countdown-item" data-unit-wrap="days">
+							<span class="countdown-num" data-unit="days">00</span>
+							<span class="countdown-label">Days</span>
+						</div>
+						<span class="countdown-sep" data-unit-wrap="days-sep" aria-hidden="true">:</span>
+						<div class="countdown-item">
+							<span class="countdown-num" data-unit="hours">00</span>
+							<span class="countdown-label">Hrs</span>
+						</div>
+						<span class="countdown-sep" aria-hidden="true">:</span>
+						<div class="countdown-item">
+							<span class="countdown-num" data-unit="minutes">00</span>
+							<span class="countdown-label">Min</span>
+						</div>
+						<span class="countdown-sep" aria-hidden="true">:</span>
+						<div class="countdown-item">
+							<span class="countdown-num" data-unit="seconds">00</span>
+							<span class="countdown-label">Sec</span>
+						</div>
+					</div>
+					<div class="countdown-progress" aria-hidden="true">
+						<div class="countdown-progress__fill"></div>
+					</div>
+					<div class="countdown-done remove">✦ Welcome <span data-year></span> ✦</div>
 				</div>
 			</div>
-			<div class="menu hide">
+
+			<!-- Glassmorphism Top-Right Control Bar -->
+			<div class="controls" role="toolbar" aria-label="Fireworks controls">
+				<button type="button" class="btn pause-btn" aria-label="Pause fireworks" title="Pause (P)">
+					<svg fill="currentColor" width="19" height="19">
+						<use href="#icon-pause" xlink:href="#icon-pause"></use>
+					</svg>
+				</button>
+				<button type="button" class="btn sound-btn" aria-label="Toggle sound" title="Sound On/Off">
+					<svg fill="currentColor" width="19" height="19">
+						<use href="#icon-sound-off" xlink:href="#icon-sound-off"></use>
+					</svg>
+					<span class="sound-dot" aria-hidden="true"></span>
+				</button>
+				<button type="button" class="btn finale-btn" aria-label="Launch Grand Finale" title="Grand Finale (F)">
+					<svg fill="currentColor" width="19" height="19">
+						<use href="#icon-finale" xlink:href="#icon-finale"></use>
+					</svg>
+				</button>
+				<button type="button" class="btn lantern-btn" aria-label="Release a wish lantern" title="Make a Wish (W)">
+					<svg fill="currentColor" width="19" height="19">
+						<use href="#icon-lantern" xlink:href="#icon-lantern"></use>
+					</svg>
+				</button>
+				<button type="button" class="btn share-btn" aria-label="Share personalized wish" title="Share Wish (S)">
+					<svg fill="currentColor" width="18" height="18">
+						<use href="#icon-share" xlink:href="#icon-share"></use>
+					</svg>
+				</button>
+				<button type="button" class="btn fullscreen-btn" aria-label="Toggle fullscreen" title="Fullscreen">
+					<svg fill="currentColor" width="19" height="19">
+						<use href="#icon-fullscreen" xlink:href="#icon-fullscreen"></use>
+					</svg>
+				</button>
+				<button type="button" class="btn settings-btn" aria-label="Open settings" title="Settings (O)">
+					<svg fill="currentColor" width="19" height="19">
+						<use href="#icon-settings" xlink:href="#icon-settings"></use>
+					</svg>
+				</button>
+			</div>
+
+			<!-- Subtle Bottom Interaction Hint -->
+			<div class="tap-hint" aria-hidden="true">
+				Tap sky for fireworks &bull; Release a wish lantern &bull; Drag bottom for slow-mo
+			</div>
+
+			<!-- 1-Tap Luxury Welcome Intro (Auto-unlocks Sound!) -->
+			<div class="welcome-intro" role="dialog" aria-modal="true" aria-label="Welcome">
+				<div class="welcome-intro__card">
+					<div class="welcome-intro__year">
+						<span></span><em data-year></em><span></span>
+					</div>
+					<div class="welcome-intro__title">A New Year Wish For You</div>
+					<p class="welcome-intro__sub">Turn up your volume &amp; step into the midnight sky.</p>
+					<button type="button" class="welcome-open-btn">
+						<svg fill="currentColor" width="17" height="17">
+							<use href="#icon-finale" xlink:href="#icon-finale"></use>
+						</svg>
+						<span>Open Celebration</span>
+					</button>
+					<button type="button" class="welcome-skip-btn">Continue silently</button>
+				</div>
+			</div>
+
+			<!-- Glassmorphism Settings Menu -->
+			<div class="menu hide" role="dialog" aria-modal="true" aria-label="Settings">
+				<div class="menu__backdrop"></div>
 				<div class="menu__inner-wrap">
-					<div class="btn btn--bright close-menu-btn">
-						<svg fill="white" width="24" height="24">
+					<div class="menu__card">
+						<button type="button" class="btn btn--bright close-menu-btn" aria-label="Close settings">
+							<svg fill="currentColor" width="20" height="20">
+								<use href="#icon-close" xlink:href="#icon-close"></use>
+							</svg>
+						</button>
+						<div class="menu__header">Settings</div>
+						<div class="menu__subheader">Customize your celebration</div>
+						<form>
+							<div class="form-option form-option--select">
+								<span class="form-option__label color-theme-label" role="button" tabindex="0" title="Click for info">Color Theme</span>
+								<select id="opt-color-theme" name="colorTheme" class="color-theme" aria-label="Color Theme"></select>
+							</div>
+							<div class="form-option form-option--select">
+								<span class="form-option__label shell-type-label" role="button" tabindex="0" title="Click for info">Fireworks Type</span>
+								<select id="opt-shell-type" name="shellType" class="shell-type" aria-label="Fireworks Type"></select>
+							</div>
+							<div class="form-option form-option--select">
+								<span class="form-option__label shell-size-label" role="button" tabindex="0" title="Click for info">Fireworks Size</span>
+								<select id="opt-shell-size" name="shellSize" class="shell-size" aria-label="Fireworks Size"></select>
+							</div>
+							<div class="form-option form-option--select">
+								<span class="form-option__label quality-ui-label" role="button" tabindex="0" title="Click for info">Graphics Quality</span>
+								<select id="opt-quality" name="quality" class="quality-ui" aria-label="Graphics Quality"></select>
+							</div>
+							<div class="form-option form-option--select">
+								<span class="form-option__label sky-lighting-label" role="button" tabindex="0" title="Click for info">Sky Glow</span>
+								<select id="opt-sky-lighting" name="skyLighting" class="sky-lighting" aria-label="Sky Glow"></select>
+							</div>
+							<div class="form-option form-option--select">
+								<span class="form-option__label scaleFactor-label" role="button" tabindex="0" title="Click for info">Display Scale</span>
+								<select id="opt-scale-factor" name="scaleFactor" class="scaleFactor" aria-label="Display Scale"></select>
+							</div>
+							<div class="form-option form-option--checkbox">
+								<span class="form-option__label auto-launch-label" role="button" tabindex="0" title="Click for info">Auto Launch</span>
+								<label class="switch" aria-label="Toggle Auto Launch">
+									<input id="opt-auto-launch" class="auto-launch" type="checkbox" />
+									<span class="switch-slider"></span>
+								</label>
+							</div>
+							<div class="form-option form-option--checkbox form-option--finale-mode">
+								<span class="form-option__label finale-mode-label" role="button" tabindex="0" title="Click for info">Finale Mode</span>
+								<label class="switch" aria-label="Toggle Finale Mode">
+									<input id="opt-finale-mode" class="finale-mode" type="checkbox" />
+									<span class="switch-slider"></span>
+								</label>
+							</div>
+							<div class="form-option form-option--checkbox">
+								<span class="form-option__label hide-controls-label" role="button" tabindex="0" title="Click for info">Hide Controls</span>
+								<label class="switch" aria-label="Toggle Hide Controls">
+									<input id="opt-hide-controls" class="hide-controls" type="checkbox" />
+									<span class="switch-slider"></span>
+								</label>
+							</div>
+							<div class="form-option form-option--checkbox form-option--fullscreen">
+								<span class="form-option__label fullscreen-label" role="button" tabindex="0" title="Click for info">Full Screen</span>
+								<label class="switch" aria-label="Toggle Full Screen">
+									<input id="opt-fullscreen" class="fullscreen" type="checkbox" />
+									<span class="switch-slider"></span>
+								</label>
+							</div>
+							<div class="form-option form-option--checkbox">
+								<span class="form-option__label long-exposure-label" role="button" tabindex="0" title="Click for info">Long Exposure</span>
+								<label class="switch" aria-label="Toggle Long Exposure">
+									<input id="opt-long-exposure" class="long-exposure" type="checkbox" />
+									<span class="switch-slider"></span>
+								</label>
+							</div>
+						</form>
+						<div class="menu__actions">
+							<button type="button" class="reset-settings-btn">
+								<svg fill="currentColor" width="15" height="15">
+									<use href="#icon-reset" xlink:href="#icon-reset"></use>
+								</svg>
+								<span>Reset to Default</span>
+							</button>
+						</div>
+						<div class="credits">
+							Made with ❤️ by <a href="https://www.instagram.com/rakeshkushwaha.in" target="_blank" rel="noopener noreferrer">Rakesh Kushwaha</a>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<!-- Wish Lantern Modal -->
+			<div class="lantern-modal hide" role="dialog" aria-modal="true" aria-label="Release a wish lantern">
+				<div class="lantern-modal__overlay"></div>
+				<div class="lantern-modal__dialog">
+					<button type="button" class="btn btn--bright lantern-modal__close-btn" aria-label="Close wish dialog">
+						<svg fill="currentColor" width="20" height="20">
 							<use href="#icon-close" xlink:href="#icon-close"></use>
 						</svg>
+					</button>
+					<div class="lantern-modal__header">Make a <span data-year></span> Wish</div>
+					<p class="lantern-modal__sub">Write a wish or dream and watch it drift into the stars.</p>
+					<input id="lantern-wish-input" class="lantern-wish-input" type="text" maxlength="42" placeholder="e.g. Health, peace &amp; big dreams..." autocomplete="off">
+					<button type="button" class="lantern-release-btn">
+						<svg fill="currentColor" width="18" height="18">
+							<use href="#icon-lantern" xlink:href="#icon-lantern"></use>
+						</svg>
+						<span>Release Lantern</span>
+					</button>
+				</div>
+			</div>
+
+			<!-- Personalized Share Link Modal -->
+			<div class="share-modal hide" role="dialog" aria-modal="true" aria-label="Share wish">
+				<div class="share-modal__overlay"></div>
+				<div class="share-modal__dialog">
+					<button type="button" class="btn btn--bright share-modal__close-btn" aria-label="Close share dialog">
+						<svg fill="currentColor" width="20" height="20">
+							<use href="#icon-close" xlink:href="#icon-close"></use>
+						</svg>
+					</button>
+					<div class="share-modal__header">Share the Wish</div>
+					<p class="share-modal__sub">Send it to everyone, or add a name for a personal greeting.</p>
+					<label class="share-label" for="share-name-input">Recipient's Name (optional)</label>
+					<input id="share-name-input" class="share-name-input" type="text" maxlength="32" placeholder="e.g. Rahul, Priya, Family..." autocomplete="off">
+					<div class="share-preview">
+						<span class="share-preview__tag">Preview</span>
+						<div class="share-preview-text">Happy New Year</div>
 					</div>
-					<div class="menu__header">Settings</div>
-					<div class="menu__subheader">Rakesh Kushwaha</div>
-					<form>
-						<div class="form-option form-option--select">
-							<label class="shell-type-label">Type of Fireworks </label>
-							<select class="shell-type"></select>
-						</div>
-						<div class="form-option form-option--select">
-							<label class="shell-size-label">Fireworks size</label>
-							<select class="shell-size"></select>
-						</div>
-						<div class="form-option form-option--select">
-							<label class="quality-ui-label">Graphics Quality </label>
-							<select class="quality-ui"></select>
-						</div>
-						<div class="form-option form-option--select">
-							<label class="sky-lighting-label">Sky Effect</label>
-							<select class="sky-lighting"></select>
-						</div>
-						<div class="form-option form-option--select">
-							<label class="scaleFactor-label">Chain of Fireworks </label>
-							<select class="scaleFactor"></select>
-						</div>
-						<div class="form-option form-option--checkbox">
-							<label class="auto-launch-label">Automatic Fireworks </label>
-							<input class="auto-launch" type="checkbox" />
-						</div>
-						<div class="form-option form-option--checkbox form-option--finale-mode">
-							<label class="finale-mode-label">Final Mode </label>
-							<input class="finale-mode" type="checkbox" />
-						</div>
-						<div class="form-option form-option--checkbox">
-							<label class="hide-controls-label">Hide Controls </label>
-							<input class="hide-controls" type="checkbox" />
-						</div>
-						<div class="form-option form-option--checkbox form-option--fullscreen">
-							<label class="fullscreen-label">Full Screen </label>
-							<input class="fullscreen" type="checkbox" />
-						</div>
-						<div class="form-option form-option--checkbox">
-							<label class="long-exposure-label">Open the shutter </label>
-							<input class="long-exposure" type="checkbox" />
-						</div>
-					</form>
-					<div class="credits">
-						Made With ❤️ By <a href="https://www.instagram.com/rakeshkushwaha.india/" target="_blank">Rakesh
-							Kushwaha</a>.
+					<div class="share-url-preview" title="Generated link"></div>
+					<div class="share-actions">
+						<button type="button" class="share-action-btn share-copy-btn">
+							<svg fill="currentColor" width="17" height="17">
+								<use href="#icon-copy" xlink:href="#icon-copy"></use>
+							</svg>
+							<span>Copy Link</span>
+						</button>
+						<button type="button" class="share-action-btn share-action-btn--wa share-whatsapp-btn">
+							<svg fill="currentColor" width="18" height="18">
+								<use href="#icon-whatsapp" xlink:href="#icon-whatsapp"></use>
+							</svg>
+							<span>WhatsApp</span>
+						</button>
 					</div>
+					<button type="button" class="share-action-btn share-download-btn">
+						<svg fill="currentColor" width="17" height="17">
+							<use href="#icon-download" xlink:href="#icon-download"></use>
+						</svg>
+						<span>Download Status Card (9:16)</span>
+					</button>
 				</div>
 			</div>
 		</div>
-		<div class="help-modal">
+
+		<!-- Help Modal -->
+		<div class="help-modal" role="dialog" aria-modal="true" aria-label="Option help">
 			<div class="help-modal__overlay"></div>
 			<div class="help-modal__dialog">
 				<div class="help-modal__header"></div>
 				<div class="help-modal__body"></div>
-				<button type="button" class="help-modal__close-btn">Close</button>
+				<button type="button" class="help-modal__close-btn">Got it</button>
 			</div>
 		</div>
 	</div>
-	<!-- partial -->
+
 	<script src='https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/fscreen%401.0.1.js'></script>
 	<script src='https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/Stage%400.1.4.js'></script>
 	<script src='https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/MyMath.js'></script>
 	<script src="./script.js"></script>
-
 </body>
 
 </html>
