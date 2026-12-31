@@ -1414,6 +1414,11 @@ const glowSprites = {
 	lanternBelly: makeGlowSprite(64, [
 		[0, 'rgba(255, 210, 110, 0.14)'],
 		[1, 'rgba(255, 160, 50, 0)']
+	]),
+	moonHalo: makeGlowSprite(128, [
+		[0, 'rgba(255, 236, 185, 0.2)'],
+		[0.45, 'rgba(170, 198, 255, 0.07)'],
+		[1, 'rgba(130, 160, 230, 0)']
 	])
 };
 
@@ -1736,6 +1741,24 @@ const skyBackdrop = {
 				ctx.lineTo(st.x, st.y + len);
 				ctx.stroke();
 			}
+		}
+		
+		// distant moon rendered after stars so lanterns, smoke, and fireworks pass in front
+		if (moonSprite.complete && moonSprite.naturalWidth > 0) {
+			const isPortrait = this.height > this.width;
+			const mx = this.width * (isPortrait ? 0.2 : 0.175);
+			const my = this.height * (isPortrait ? 0.45 : 0.22);
+			const moonSize = isPortrait
+				? Math.min(36, Math.max(28, this.width * 0.085))
+				: Math.min(46, Math.max(32, this.width * 0.032));
+			const haloR = moonSize * 2.1;
+			ctx.save();
+			ctx.translate(mx, my);
+			ctx.globalAlpha = 0.92;
+			ctx.drawImage(glowSprites.moonHalo, -haloR, -haloR, haloR * 2, haloR * 2);
+			ctx.rotate(-0.18);
+			ctx.drawImage(moonSprite, -moonSize / 2, -moonSize / 2, moonSize, moonSize);
+			ctx.restore();
 		}
 		
 		ctx.globalAlpha = 1;
